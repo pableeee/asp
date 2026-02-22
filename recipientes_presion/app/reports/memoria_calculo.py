@@ -1,0 +1,329 @@
+"""
+Genera la Memoria de Cálculo en PDF usando QTextDocument → QPrinter.
+No requiere dependencias externas; sólo PySide6.
+"""
+from __future__ import annotations
+
+import math
+from datetime import date
+
+from PySide6.QtGui import QTextDocument, QPageSize
+from PySide6.QtPrintSupport import QPrinter
+from PySide6.QtWidgets import QFileDialog, QMessageBox
+
+from app.models.modelo import obtener_modelo
+from app.models.envolvente import obtener_envolvente
+from app.models.cabeza_elipt import obtener_cabeza_elipt
+from app.models.cabeza_conic import obtener_cabeza_conic, CabezaConic
+from app.models.cabeza_toris import obtener_cabeza_toris, CabezaToris
+from app.models.cabeza_esfer import obtener_cabeza_esfer
+from app.models.tapa import obtener_tapa, C_FACTORS
+from app.models.material import tension_admisible
+
+
+# ---------------------------------------------------------------------------
+# Public entry point
+# ---------------------------------------------------------------------------
+
+def imprimir_memoria_calculo(modelo_id: int, parent=None) -> None:
+    modelo = obtener_modelo(modelo_id)
+    if modelo is None:
+        QMessageBox.critical(parent, "Error", "Modelo no encontrado.")
+        return
+
+    path, _ = QFileDialog.getSaveFileName(
+        parent,
+        "Guardar Memoria de Cálculo",
+        f"MC_{modelo.nombre.replace(' ', '_')}.pdf",
+        "PDF (*.pdf)",
+    )
+    if not path:
+        return
+
+    html = _generar_html(modelo, modelo_id)
+
+    doc = QTextDocument()
+    doc.setHtml(html)
+
+    printer = QPrinter(QPrinter.HighResolution)
+    printer.setOutputFormat(QPrinter.PdfFormat)
+    printer.setOutputFileName(path)
+    printer.setPageSize(QPageSize(QPageSize.A4))
+
+    doc.print_(printer)
+
+    QMessageBox.information(
+        parent,
+        "PDF generado",
+        f"Memoria de Cálculo guardada en:\n{path}",
+    )
+
+
+# ---------------------------------------------------------------------------
+# HTML generation
+# ---------------------------------------------------------------------------
+
+_CSS = """
+<style>
+  body { font-family: Arial, sans-serif; font-size: 9pt; margin: 0; }
+  h1   { text-align: center; color: #003366; font-size: 13pt; margin-bottom: 2px; }
+  h2   { color: #003366; font-size: 10pt; border-bottom: 1px solid #003366;
+         margin-top: 12px; margin-bottom: 4px; }
+  h3   { color: #336699; font-size: 9pt; margin: 6px 0 2px 0; }
+  p    { margin: 2px 0; }
+  table { border-collapse: collapse; width: 100%; margin-bottom: 6px; }
+  th   { background: #003366; color: #fff; padding: 3px 6px; text-align: left;
+         font-size: 8pt; }
+  td   { padding: 2px 6px; border: 1px solid #ccc; font-size: 8pt; }
+  .res  { background: #d0ffd0; font-weight: bold; }
+  .calc { background: #ffffd0; }
+  .head { font-weight: bold; }
+  .formula { font-family: 'Courier New', monospace; font-size: 8pt;
+             color: #555; padding: 3px 6px; background: #f5f5f5;
+             border-left: 3px solid #003366; margin: 4px 0; }
+  .warn { color: #cc0000; font-weight: bold; }
+  .center { text-align: center; }
+</style>
+"""
+
+
+def _row(label: str, value: str, cls: str = "") -> str:
+    td = f' class="{cls}"' if cls else ""
+    return f"<tr><td class='head'>{label}</td><td{td}>{value}</td></tr>"
+
+
+def _generar_html(modelo, modelo_id: int) -> str:
+    hoy = date.today().strftime("%d/%m/%Y")
+    p_bar = modelo.presion_max
+    p_mpa = p_bar * 0.1
+    T = modelo.temp_max
+
+    sections: list[str] = []
+
+    # ---- Header ----
+    sections.append(f"""
+    <h1>MEMORIA DE CÁLCULO</h1>
+    <p class='center'>Recipiente a Presión — ASME VIII Div. 1</p>
+    <p class='center'><b>Fecha:</b> {hoy}</p>
+    """)
+
+    # ---- General data ----
+    sections.append("<h2>1. Datos Generales del Recipiente</h2>")
+    sections.append("<table>")
+    sections.append(_row("Nombre / Código", modelo.nombre))
+    sections.append(_row("Fluido", modelo.fluido or "—"))
+    sections.append(_row("Fabricante", modelo.fabricante or "—"))
+    if getattr(modelo, "nro_serie", None):
+        sections.append(_row("Nº de Serie", modelo.nro_serie))
+    if getattr(modelo, "nro_inscripcion", None):
+        sections.append(_row("Nº de Inscripción", modelo.nro_inscripcion))
+    if getattr(modelo, "anio_fabricacion", None):
+        sections.append(_row("Año de Fabricación", str(modelo.anio_fabricacion)))
+    sections.append(_row("Presión Máxima de Diseño", f"{p_bar:.2f} bar  ({p_mpa:.3f} MPa)", "calc"))
+    sections.append(_row("Temperatura Máxima de Diseño", f"{T} °C", "calc"))
+    sections.append(_row("Código de Diseño", modelo.codigo))
+    sections.append(_row("Capacidad Nominal", f"{modelo.capacidad_nom:.1f} L" if modelo.capacidad_nom else "—"))
+    sections.append(_row("Configuración", modelo.configuracion or "—"))
+    sections.append(_row("Disposición", modelo.disposicion or "—"))
+    sections.append(_row("Tipo de Apoyo", modelo.tipo_apoyo or "—"))
+    if modelo.notas:
+        sections.append(_row("Notas", modelo.notas))
+    sections.append("</table>")
+
+    sec_num = 2
+
+    # ---- Envolvente ----
+    env = obtener_envolvente(modelo_id)
+    if env and env.diametro:
+        S = tension_admisible(env.material, T)
+        S_str = f"{S:.2f} MPa" if S else "N/D"
+        t_calc_str = f"{env.espesor_calc:.3f}" if env.espesor_calc else "—"
+        sections.append(f"<h2>{sec_num}. Envolvente Cilíndrica</h2>")
+        sec_num += 1
+        sections.append(
+            "<p class='formula'>Fórmula: t = P · R / (S · η − 0.6 · P) "
+            "— ASME VIII-1 UG-27(c)(1)</p>"
+        )
+        sections.append("<table>")
+        sections.append(_row("Material", env.material))
+        sections.append(_row("Tensión Admisible S", S_str, "calc"))
+        sections.append(_row("Diámetro Interior D", f"{env.diametro:.1f} mm"))
+        sections.append(_row("Radio Interior R", f"{env.diametro/2:.1f} mm"))
+        sections.append(_row("Longitud L", f"{env.longitud:.1f} mm"))
+        sections.append(_row("Eficiencia de Junta η", f"{env.eficiencia:.2f}"))
+        sections.append(_row("Tipo de Soldadura", env.tipo_soldadura or "—"))
+        sections.append(_row("Método de Soldadura", env.metodo_soldadura or "—"))
+        sections.append(_row("Espesor Mínimo Calculado", f"{t_calc_str} mm", "res"))
+        sections.append(_row("Espesor Nominal Adoptado", f"{env.espesor_nom:.2f} mm", "res"))
+        if env.desarrollo:
+            sections.append(_row("Superficie Lateral", f"{env.desarrollo:.4f} m²", "calc"))
+        if env.capacidad:
+            sections.append(_row("Capacidad Interior", f"{env.capacidad:.5f} m³", "calc"))
+        if env.peso:
+            sections.append(_row("Peso Aproximado", f"{env.peso:.1f} kg", "calc"))
+        sections.append("</table>")
+
+    # ---- Cabeza Elíptica ----
+    celipt = obtener_cabeza_elipt(modelo_id)
+    if celipt and celipt.diametro:
+        S = tension_admisible(celipt.material, T)
+        S_str = f"{S:.2f} MPa" if S else "N/D"
+        K = celipt.factor_K(celipt.diametro, celipt.diametro / 4.0)
+        sections.append(f"<h2>{sec_num}. Cabeza Elíptica 2:1</h2>")
+        sec_num += 1
+        sections.append(
+            "<p class='formula'>Fórmula: t = P · D · K / (2 · S · η − 0.2 · P) "
+            "— ASME VIII-1 UG-32(d)</p>"
+        )
+        sections.append("<table>")
+        sections.append(_row("Cantidad", str(celipt.cantidad)))
+        sections.append(_row("Material", celipt.material))
+        sections.append(_row("Tensión Admisible S", S_str, "calc"))
+        sections.append(_row("Diámetro Interior D", f"{celipt.diametro:.1f} mm"))
+        sections.append(_row("Altura de Pollera", f"{celipt.pollera:.1f} mm"))
+        sections.append(_row("Factor K", f"{K:.4f}", "calc"))
+        sections.append(_row("Eficiencia η", f"{celipt.eficiencia:.2f}"))
+        sections.append(_row("Espesor Mínimo Calculado", f"{celipt.espesor_calc:.3f} mm", "res"))
+        sections.append(_row("Espesor Nominal Adoptado", f"{celipt.espesor_nom:.2f} mm", "res"))
+        if celipt.desarrollo:
+            sections.append(_row("Superficie por cabeza", f"{celipt.desarrollo:.4f} m²", "calc"))
+        if celipt.capacidad:
+            sections.append(_row("Capacidad por cabeza", f"{celipt.capacidad:.5f} m³", "calc"))
+        if celipt.peso:
+            sections.append(_row("Peso total", f"{celipt.peso:.1f} kg", "calc"))
+        sections.append("</table>")
+
+    # ---- Cabeza Cónica ----
+    cconic = obtener_cabeza_conic(modelo_id)
+    if cconic and cconic.diam_mayor:
+        S = tension_admisible(cconic.material, T)
+        S_str = f"{S:.2f} MPa" if S else "N/D"
+        alpha = CabezaConic.angulo_semiapice(
+            cconic.diam_mayor, cconic.diam_menor, cconic.altura
+        ) if cconic.altura > 0 else 0.0
+        warn = " <span class='warn'>⚠ α &gt; 30°, revisar UG-32(g)</span>" if alpha > 30 else ""
+        sections.append(f"<h2>{sec_num}. Cabeza Cónica</h2>")
+        sec_num += 1
+        sections.append(
+            "<p class='formula'>Fórmula: t = P · D / (2 · cos α · (S · η − 0.6 · P)) "
+            "— ASME VIII-1 UG-32(f)</p>"
+        )
+        sections.append("<table>")
+        sections.append(_row("Cantidad", str(cconic.cantidad)))
+        sections.append(_row("Material", cconic.material))
+        sections.append(_row("Tensión Admisible S", S_str, "calc"))
+        sections.append(_row("Diámetro Mayor D", f"{cconic.diam_mayor:.1f} mm"))
+        sections.append(_row("Diámetro Menor d", f"{cconic.diam_menor:.1f} mm"))
+        sections.append(_row("Altura H", f"{cconic.altura:.1f} mm"))
+        sections.append(_row("Semi-ángulo α", f"{alpha:.2f}°{warn}", "calc"))
+        sections.append(_row("Eficiencia η", f"{cconic.eficiencia:.2f}"))
+        sections.append(_row("Espesor Mínimo Calculado", f"{cconic.espesor_calc:.3f} mm", "res"))
+        sections.append(_row("Espesor Nominal Adoptado", f"{cconic.espesor_nom:.2f} mm", "res"))
+        if cconic.desarrollo:
+            sections.append(_row("Superficie lateral", f"{cconic.desarrollo:.4f} m²", "calc"))
+        if cconic.capacidad:
+            sections.append(_row("Capacidad", f"{cconic.capacidad:.5f} m³", "calc"))
+        if cconic.peso:
+            sections.append(_row("Peso total", f"{cconic.peso:.1f} kg", "calc"))
+        sections.append("</table>")
+
+    # ---- Cabeza Torisférica ----
+    ctoris = obtener_cabeza_toris(modelo_id)
+    if ctoris and ctoris.diametro:
+        S = tension_admisible(ctoris.material, T)
+        S_str = f"{S:.2f} MPa" if S else "N/D"
+        L = ctoris.radio_corona or ctoris.diametro
+        r = ctoris.radio_torico or (0.06 * ctoris.diametro)
+        M = CabezaToris.factor_M(L, r)
+        lr = L / r if r > 0 else 0.0
+        lr_warn = " <span class='warn'>⚠ L/r &gt; 16.67 (límite UG-32(i))</span>" if lr > 16.67 else ""
+        sections.append(f"<h2>{sec_num}. Cabeza Torisférica</h2>")
+        sec_num += 1
+        sections.append(
+            "<p class='formula'>Fórmula: t = P · L · M / (2 · S · η − 0.2 · P) ; "
+            "M = (3 + √(L/r)) / 4  — ASME VIII-1 UG-32(i)</p>"
+        )
+        sections.append("<table>")
+        sections.append(_row("Cantidad", str(ctoris.cantidad)))
+        sections.append(_row("Material", ctoris.material))
+        sections.append(_row("Tensión Admisible S", S_str, "calc"))
+        sections.append(_row("Diámetro Interior D", f"{ctoris.diametro:.1f} mm"))
+        sections.append(_row("Radio de Corona L", f"{L:.1f} mm"))
+        sections.append(_row("Radio Tórico r", f"{r:.1f} mm"))
+        sections.append(_row("Relación L/r", f"{lr:.3f}{lr_warn}", "calc"))
+        sections.append(_row("Factor M", f"{M:.4f}", "calc"))
+        sections.append(_row("Eficiencia η", f"{ctoris.eficiencia:.2f}"))
+        sections.append(_row("Espesor Mínimo Calculado", f"{ctoris.espesor_calc:.3f} mm", "res"))
+        sections.append(_row("Espesor Nominal Adoptado", f"{ctoris.espesor_nom:.2f} mm", "res"))
+        if ctoris.desarrollo:
+            sections.append(_row("Superficie por cabeza", f"{ctoris.desarrollo:.4f} m²", "calc"))
+        if ctoris.capacidad:
+            sections.append(_row("Capacidad por cabeza", f"{ctoris.capacidad:.5f} m³", "calc"))
+        if ctoris.peso:
+            sections.append(_row("Peso total", f"{ctoris.peso:.1f} kg", "calc"))
+        sections.append("</table>")
+
+    # ---- Cabeza Esférica ----
+    cesfer = obtener_cabeza_esfer(modelo_id)
+    if cesfer and cesfer.radio:
+        S = tension_admisible(cesfer.material, T)
+        S_str = f"{S:.2f} MPa" if S else "N/D"
+        sections.append(f"<h2>{sec_num}. Cabeza Esférica / Hemisférica</h2>")
+        sec_num += 1
+        sections.append(
+            "<p class='formula'>Fórmula: t = P · L / (2 · S · η − 0.2 · P) "
+            "— ASME VIII-1 UG-32(e)</p>"
+        )
+        sections.append("<table>")
+        sections.append(_row("Cantidad", str(cesfer.cantidad)))
+        sections.append(_row("Material", cesfer.material))
+        sections.append(_row("Tensión Admisible S", S_str, "calc"))
+        sections.append(_row("Radio Interior L", f"{cesfer.radio:.1f} mm"))
+        sections.append(_row("Eficiencia η", f"{cesfer.eficiencia:.2f}"))
+        sections.append(_row("Espesor Mínimo Calculado", f"{cesfer.espesor_calc:.3f} mm", "res"))
+        sections.append(_row("Espesor Nominal Adoptado", f"{cesfer.espesor_nom:.2f} mm", "res"))
+        if cesfer.desarrollo:
+            sections.append(_row("Superficie por cabeza", f"{cesfer.desarrollo:.4f} m²", "calc"))
+        if cesfer.capacidad:
+            sections.append(_row("Capacidad por cabeza", f"{cesfer.capacidad:.5f} m³", "calc"))
+        if cesfer.peso:
+            sections.append(_row("Peso total", f"{cesfer.peso:.1f} kg", "calc"))
+        sections.append("</table>")
+
+    # ---- Tapa Plana ----
+    tapa = obtener_tapa(modelo_id)
+    if tapa and tapa.diametro:
+        S = tension_admisible(tapa.material, T)
+        S_str = f"{S:.2f} MPa" if S else "N/D"
+        C = tapa.factor_C(tapa.tipo_union)
+        sections.append(f"<h2>{sec_num}. Tapa Plana</h2>")
+        sec_num += 1
+        sections.append(
+            "<p class='formula'>Fórmula: t = d · √(C · P / (S · η)) "
+            "— ASME VIII-1 UG-34(c)</p>"
+        )
+        sections.append("<table>")
+        sections.append(_row("Cantidad", str(tapa.cantidad)))
+        sections.append(_row("Material", tapa.material))
+        sections.append(_row("Tensión Admisible S", S_str, "calc"))
+        sections.append(_row("Diámetro d", f"{tapa.diametro:.1f} mm"))
+        sections.append(_row("Tipo de Unión", tapa.tipo_union))
+        sections.append(_row("Factor C", f"{C:.2f}", "calc"))
+        sections.append(_row("Eficiencia η", f"{tapa.eficiencia:.2f}"))
+        sections.append(_row("Espesor Mínimo Calculado", f"{tapa.espesor_calc:.3f} mm", "res"))
+        sections.append(_row("Espesor Nominal Adoptado", f"{tapa.espesor_nom:.2f} mm", "res"))
+        if tapa.peso:
+            sections.append(_row("Peso total", f"{tapa.peso:.1f} kg", "calc"))
+        sections.append("</table>")
+
+    # ---- Footer ----
+    sections.append("""
+    <br><hr>
+    <p style='font-size:7pt; color:#888;'>
+    Memoria de Cálculo generada automáticamente — ASME Boiler &amp; Pressure Vessel Code
+    Section VIII Division 1. Los resultados deben ser verificados por un ingeniero habilitado.
+    </p>
+    """)
+
+    body = "\n".join(sections)
+    return f"<html><head><meta charset='utf-8'>{_CSS}</head><body>{body}</body></html>"

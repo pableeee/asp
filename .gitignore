@@ -1,0 +1,19 @@
+# Compiled output
+*.exe
+*.dll
+
+# Access database files (runtime data)
+*.mdb
+*.ldb
+
+# Windows thumbnail cache
+Thumbs.db
+
+# Visual SourceSafe
+MSSCCPRJ.SCC
+
+# VB6 binary form resources (regenerated from .frm at compile time)
+*.frx
+
+# Logs
+*.log

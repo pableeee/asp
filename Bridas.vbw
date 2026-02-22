@@ -1,0 +1,12 @@
+frmInicio1 = 0, 0, 572, 426, C, 22, 29, 594, 455, C
+modMain = 88, 88, 464, 400, Z
+clsBrida1 = 132, 174, 686, 600, 
+frmBridas1 = 66, 87, 749, 454, C, 115, 115, 771, 587, C
+modBridas = 184, 184, 806, 657, 
+frmJunta1 = 0, 0, 0, 0, C, 0, 0, 0, 0, C
+clsJunta1 = 0, 0, 0, 0, C
+clsBulon1 = 46, 46, 787, 518, 
+frmModelo1 = 0, 0, 741, 472, , 46, 46, 787, 518, C
+clsAcero1 = 0, 0, 622, 473, 
+clsModelo1 = 0, 0, 0, 0, C
+clsUsuario1 = 23, 23, 854, 431, 

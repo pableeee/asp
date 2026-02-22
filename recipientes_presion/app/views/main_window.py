@@ -1,0 +1,320 @@
+from PySide6.QtWidgets import (
+    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QPushButton, QTableWidget, QTableWidgetItem, QLabel,
+    QMessageBox, QHeaderView, QGroupBox, QSplitter,
+)
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction, QFont
+
+from app.models.modelo import listar_modelos, obtener_modelo
+from app.views.modelo_form import ModeloForm
+from app.views.envolvente_form import EnvolventeForm
+from app.views.cabeza_elipt_form import CabezaEliptForm
+from app.views.cabeza_conic_form import CabezaConicForm
+from app.views.cabeza_toris_form import CabezaTorisForm
+from app.views.cabeza_esfer_form import CabezaEsferForm
+from app.views.tapa_form import TapaPlanaForm
+from app.views.empresa_list import EmpresaList
+from app.views.inspeccion_form import InspeccionForm
+from app.views.prueba_h_form import PruebaHForm
+from app.views.prueba_n_form import PruebaNForm
+from app.views.valvula_seg_form import ValvulaSegForm
+from app.reports.memoria_calculo import imprimir_memoria_calculo
+from app.reports.acta_inspeccion import imprimir_acta_inspeccion
+from app.reports.acta_prueba import imprimir_acta_prueba
+
+
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Auditor — Recipientes a Presión")
+        self.setMinimumSize(960, 620)
+        self._modelo_id: int | None = None
+        self._setup_menu()
+        self._setup_ui()
+        self._cargar_modelos()
+
+    # ------------------------------------------------------------------
+    # Menu
+    # ------------------------------------------------------------------
+    def _setup_menu(self):
+        mb = self.menuBar()
+
+        archivo = mb.addMenu("&Archivo")
+        archivo.addAction(self._action("&Empresas / Clientes…", self._abrir_empresas))
+        archivo.addSeparator()
+        archivo.addAction(self._action("&Salir", self.close))
+
+        aparatos = mb.addMenu("&Aparatos")
+        aparatos.addAction(self._action("&Nuevo Modelo", self._nuevo_modelo))
+        aparatos.addAction(self._action("&Editar Modelo", self._editar_modelo))
+        aparatos.addAction(self._action("E&liminar Modelo", self._eliminar_modelo))
+        aparatos.addSeparator()
+        aparatos.addAction(self._action("Envol&vente (Cuerpo)", self._abrir_envolvente))
+        aparatos.addAction(self._action("Cabeza &Elíptica", self._abrir_cabeza_elipt))
+        aparatos.addAction(self._action("Cabeza &Cónica", self._abrir_cabeza_conic))
+        aparatos.addAction(self._action("Cabeza &Torisférica", self._abrir_cabeza_toris))
+        aparatos.addAction(self._action("Cabeza E&sférica", self._abrir_cabeza_esfer))
+        aparatos.addAction(self._action("&Tapa Plana", self._abrir_tapa))
+
+        inspeccion = mb.addMenu("&Inspección")
+        inspeccion.addAction(self._action("&Inspecciones…", self._abrir_inspecciones))
+        inspeccion.addAction(self._action("Prueba &Hidrostática…", self._abrir_prueba_h))
+        inspeccion.addAction(self._action("Prueba &Neumática…", self._abrir_prueba_n))
+        inspeccion.addAction(self._action("&Válvula de Seguridad…", self._abrir_valvula_seg))
+
+        reportes = mb.addMenu("&Reportes")
+        reportes.addAction(self._action("Memoria de &Cálculo (PDF)", self._imprimir_mc))
+        reportes.addAction(self._action("Acta de &Inspección (PDF)", self._imprimir_acta_insp))
+        reportes.addAction(self._action("Acta Prueba &Hidrostática (PDF)", self._imprimir_acta_ph))
+        reportes.addAction(self._action("Acta Prueba &Neumática (PDF)", self._imprimir_acta_pn))
+
+    @staticmethod
+    def _action(text: str, slot) -> QAction:
+        a = QAction(text)
+        a.triggered.connect(slot)
+        return a
+
+    # ------------------------------------------------------------------
+    # UI
+    # ------------------------------------------------------------------
+    def _setup_ui(self):
+        central = QWidget()
+        self.setCentralWidget(central)
+        layout = QHBoxLayout(central)
+        layout.setContentsMargins(6, 6, 6, 6)
+
+        splitter = QSplitter(Qt.Horizontal)
+
+        # ---- Left: model list ----
+        left = QWidget()
+        lv = QVBoxLayout(left)
+        lv.setContentsMargins(0, 0, 0, 0)
+
+        hdr = QLabel("Modelos de Recipientes")
+        f = QFont()
+        f.setBold(True)
+        hdr.setFont(f)
+        lv.addWidget(hdr)
+
+        self.tabla = QTableWidget()
+        self.tabla.setColumnCount(3)
+        self.tabla.setHorizontalHeaderLabels(["Nombre", "P máx (bar)", "T máx (°C)"])
+        self.tabla.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.tabla.setSelectionBehavior(QTableWidget.SelectRows)
+        self.tabla.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.tabla.setAlternatingRowColors(True)
+        self.tabla.currentItemChanged.connect(self._on_sel_changed)
+        lv.addWidget(self.tabla)
+
+        btn_row = QHBoxLayout()
+        for label, slot in [("Nuevo", self._nuevo_modelo),
+                             ("Editar", self._editar_modelo),
+                             ("Eliminar", self._eliminar_modelo)]:
+            b = QPushButton(label)
+            b.clicked.connect(slot)
+            btn_row.addWidget(b)
+        lv.addLayout(btn_row)
+
+        # ---- Right: component & action buttons ----
+        right = QWidget()
+        rv = QVBoxLayout(right)
+
+        self.lbl_modelo = QLabel("Seleccione un modelo")
+        f2 = QFont()
+        f2.setPointSize(12)
+        f2.setBold(True)
+        self.lbl_modelo.setFont(f2)
+        rv.addWidget(self.lbl_modelo)
+
+        gb_comp = QGroupBox("Componentes del Recipiente")
+        cv = QVBoxLayout(gb_comp)
+        for label, slot in [
+            ("Envolvente (Cuerpo Cilíndrico)",  self._abrir_envolvente),
+            ("Cabeza Elíptica",                  self._abrir_cabeza_elipt),
+            ("Cabeza Cónica",                    self._abrir_cabeza_conic),
+            ("Cabeza Torisférica",               self._abrir_cabeza_toris),
+            ("Cabeza Esférica / Hemisférica",    self._abrir_cabeza_esfer),
+            ("Tapa Plana",                       self._abrir_tapa),
+        ]:
+            b = QPushButton(label)
+            b.clicked.connect(slot)
+            cv.addWidget(b)
+        rv.addWidget(gb_comp)
+
+        gb_insp = QGroupBox("Inspección y Ensayos")
+        iv = QVBoxLayout(gb_insp)
+        for label, slot in [
+            ("Inspecciones",         self._abrir_inspecciones),
+            ("Prueba Hidrostática",  self._abrir_prueba_h),
+            ("Prueba Neumática",     self._abrir_prueba_n),
+            ("Válvula de Seguridad", self._abrir_valvula_seg),
+        ]:
+            b = QPushButton(label)
+            b.clicked.connect(slot)
+            iv.addWidget(b)
+        rv.addWidget(gb_insp)
+
+        gb_rep = QGroupBox("Reportes")
+        riv = QVBoxLayout(gb_rep)
+        for label, slot in [
+            ("Memoria de Cálculo (PDF)",          self._imprimir_mc),
+            ("Acta de Inspección (PDF)",          self._imprimir_acta_insp),
+            ("Acta Prueba Hidrostática (PDF)",    self._imprimir_acta_ph),
+            ("Acta Prueba Neumática (PDF)",       self._imprimir_acta_pn),
+        ]:
+            b = QPushButton(label)
+            b.clicked.connect(slot)
+            riv.addWidget(b)
+        rv.addWidget(gb_rep)
+
+        rv.addStretch()
+
+        splitter.addWidget(left)
+        splitter.addWidget(right)
+        splitter.setSizes([380, 580])
+        layout.addWidget(splitter)
+
+    # ------------------------------------------------------------------
+    # Data
+    # ------------------------------------------------------------------
+    def _cargar_modelos(self):
+        self.tabla.setRowCount(0)
+        for m in listar_modelos():
+            row = self.tabla.rowCount()
+            self.tabla.insertRow(row)
+            item = QTableWidgetItem(m.nombre)
+            item.setData(Qt.UserRole, m.id)
+            self.tabla.setItem(row, 0, item)
+            self.tabla.setItem(row, 1, QTableWidgetItem(f"{m.presion_max:.2f}"))
+            self.tabla.setItem(row, 2, QTableWidgetItem(str(m.temp_max)))
+
+    def _on_sel_changed(self, current, _previous):
+        if current is None:
+            return
+        row = current.row()
+        item = self.tabla.item(row, 0)
+        if item:
+            self._modelo_id = item.data(Qt.UserRole)
+            self.lbl_modelo.setText(item.text())
+
+    def _require_modelo(self) -> bool:
+        if self._modelo_id is None:
+            QMessageBox.warning(self, "Aviso", "Seleccione un modelo primero.")
+            return False
+        return True
+
+    # ------------------------------------------------------------------
+    # Slots — models
+    # ------------------------------------------------------------------
+    def _nuevo_modelo(self):
+        dlg = ModeloForm(parent=self)
+        if dlg.exec():
+            self._cargar_modelos()
+
+    def _editar_modelo(self):
+        if not self._require_modelo():
+            return
+        dlg = ModeloForm(modelo_id=self._modelo_id, parent=self)
+        if dlg.exec():
+            self._cargar_modelos()
+
+    def _eliminar_modelo(self):
+        if not self._require_modelo():
+            return
+        modelo = obtener_modelo(self._modelo_id)
+        if modelo is None:
+            return
+        resp = QMessageBox.question(
+            self, "Confirmar",
+            f"¿Eliminar el modelo '{modelo.nombre}'?\n"
+            "Se eliminarán también todos sus componentes.",
+            QMessageBox.Yes | QMessageBox.No,
+        )
+        if resp == QMessageBox.Yes:
+            modelo.delete()
+            self._modelo_id = None
+            self.lbl_modelo.setText("Seleccione un modelo")
+            self._cargar_modelos()
+
+    # ------------------------------------------------------------------
+    # Slots — components
+    # ------------------------------------------------------------------
+    def _abrir_envolvente(self):
+        if not self._require_modelo():
+            return
+        EnvolventeForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    def _abrir_cabeza_elipt(self):
+        if not self._require_modelo():
+            return
+        CabezaEliptForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    def _abrir_cabeza_conic(self):
+        if not self._require_modelo():
+            return
+        CabezaConicForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    def _abrir_cabeza_toris(self):
+        if not self._require_modelo():
+            return
+        CabezaTorisForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    def _abrir_cabeza_esfer(self):
+        if not self._require_modelo():
+            return
+        CabezaEsferForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    def _abrir_tapa(self):
+        if not self._require_modelo():
+            return
+        TapaPlanaForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    # ------------------------------------------------------------------
+    # Slots — inspection & testing
+    # ------------------------------------------------------------------
+    def _abrir_empresas(self):
+        EmpresaList(parent=self).exec()
+
+    def _abrir_inspecciones(self):
+        if not self._require_modelo():
+            return
+        InspeccionForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    def _abrir_prueba_h(self):
+        if not self._require_modelo():
+            return
+        PruebaHForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    def _abrir_prueba_n(self):
+        if not self._require_modelo():
+            return
+        PruebaNForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    def _abrir_valvula_seg(self):
+        if not self._require_modelo():
+            return
+        ValvulaSegForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    # ------------------------------------------------------------------
+    # Slots — reports
+    # ------------------------------------------------------------------
+    def _imprimir_mc(self):
+        if not self._require_modelo():
+            return
+        imprimir_memoria_calculo(self._modelo_id, parent=self)
+
+    def _imprimir_acta_insp(self):
+        if not self._require_modelo():
+            return
+        imprimir_acta_inspeccion(self._modelo_id, parent=self)
+
+    def _imprimir_acta_ph(self):
+        if not self._require_modelo():
+            return
+        imprimir_acta_prueba(self._modelo_id, tipo="H", parent=self)
+
+    def _imprimir_acta_pn(self):
+        if not self._require_modelo():
+            return
+        imprimir_acta_prueba(self._modelo_id, tipo="N", parent=self)
