@@ -469,6 +469,43 @@ def run():
     conn.commit()
     print(f"   → {n} tapas planas.")
 
+    # ---- Placas ----
+    print("    Importing Placas …")
+    # ListIdx (0-18) → our 10-type key list; clamp out-of-range to "a"
+    _PLACA_TIPO_MAP = ["a","b","c","d","e","f","g","h","k","m"]
+    n = 0
+    for r in export_table("Placas"):
+        mid = get_mid(r)
+        if mid is None:
+            continue
+        list_idx = _i(r.get("ListIdx"), 0)
+        tipo = _PLACA_TIPO_MAP[list_idx] if 0 <= list_idx < len(_PLACA_TIPO_MAP) else "a"
+        conn.execute(
+            """INSERT INTO placas_tubulares
+               (modelo_id, cantidad, D0, d, tipo_placa, factor_k,
+                eficiencia, material, espesor_calc, espesor_nom,
+                espesor_env, desarrollo, peso)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                mid,
+                _i(r.get("Cantidad"), 1),
+                _f(r.get("D0")),
+                _f(r.get("d")),
+                tipo,
+                _f(r.get("K"), 1.0),
+                _f(r.get("EficJtaPla"), 1.0),
+                _s(r.get("AceroPla")),
+                _f(r.get("EspCalPla")),
+                _f(r.get("EspNomPla")),
+                _f(r.get("EspEnv")),
+                _f(r.get("Desarrollo")),
+                _f(r.get("Peso")),
+            ),
+        )
+        n += 1
+    conn.commit()
+    print(f"   → {n} placas tubulares.")
+
     # ------------------------------------------------------------------
     # 5. Inspecciones
     # ------------------------------------------------------------------
@@ -631,8 +668,8 @@ def run():
     c = gc()
     for tbl in ("empresas", "modelos", "envolventes", "cabezas_elipt",
                 "cabezas_conic", "cabezas_toris", "cabezas_esfer",
-                "tapas_planas", "inspecciones", "pruebas_h", "pruebas_n",
-                "valvulas_seg"):
+                "tapas_planas", "placas_tubulares", "inspecciones",
+                "pruebas_h", "pruebas_n", "valvulas_seg"):
         cnt = c.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
         print(f"  {tbl:<22} {cnt:>6} rows")
     c.close()
