@@ -87,6 +87,8 @@ recipientes_presion/
 | Acta Medición de Dureza | `acta_dureza.imprimir_acta_dureza` |
 | Acta de Verificación | `acta_verificacion.imprimir_acta_verificacion` |
 
+> **Placa Tubular in reports:** `memoria_calculo` includes a full Placa Tubular section (formula, all fields) when one exists. `acta_espesores` shows `espesor_calc / espesor_nom` as a reference row in the vessel data block.
+
 ### PSV Sizing (valvula_sizing.py)
 
 All SI units. Three service types:
@@ -140,6 +142,7 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | `f57385a` | Add `Placas` to migration script |
 | `7224b78` | Migrate `ActasVer` → `actas_verificacion` (277 records) |
 | `e6573de` | Migrate valve catalog (`ValSegMod` + `ValSegNor`) |
+| `32d3ad2` | Add placa tubular to Memoria de Cálculo and Acta de Espesores reports |
 
 ---
 
@@ -148,7 +151,6 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 ### Medium priority
 - **Weld inspection records** — data-only RT/UT weld records per seam (`clsRadSol`, `clsUltSol`); note: the VB6 form `frmSoldad` was already commented-out/non-functional
 - **Legal declarations** — sworn declaration PDFs for RSPA/SRT regulation (`frmDecJurCI`, `frmDecJurSPA`)
-- **Placa tubular in reports** — `PrintRepMC18` and `PrintRepME18` in the VB6 joined to `Placas`; the Memoria de Cálculo and Acta de Espesores reports should include placa tubular data when present
 
 ### Low priority / separate project
 - **Fastener & gasket data** (`clsBulon`, `clsJunta`)
