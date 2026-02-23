@@ -241,6 +241,17 @@ CREATE TABLE IF NOT EXISTS actas_verificacion (
     ref_valvula TEXT
 );
 
+CREATE TABLE IF NOT EXISTS soldaduras_insp (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    modelo_id INTEGER REFERENCES modelos(id) ON DELETE CASCADE,
+    long_tipo TEXT, long_metodo TEXT, long_radiografiado TEXT,
+    long_refuerzos TEXT, long_otros TEXT,
+    circ_tipo TEXT, circ_metodo TEXT, circ_radiografiado TEXT,
+    circ_refuerzos TEXT, circ_otros TEXT,
+    alivio_tipo TEXT, alivio_metodo TEXT,
+    notas TEXT
+);
+
 CREATE TABLE IF NOT EXISTS configuracion (
     clave TEXT PRIMARY KEY,
     valor TEXT

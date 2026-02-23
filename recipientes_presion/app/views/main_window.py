@@ -24,6 +24,7 @@ from app.views.valvula_sizing_form import ValvulaSizingForm
 from app.views.medicion_esp_form import MedicionEspForm
 from app.views.medicion_dur_form import MedicionDurForm
 from app.views.acta_ver_form import ActaVerForm
+from app.views.soldadura_insp_form import SoldaduraInspForm
 from app.reports.memoria_calculo import imprimir_memoria_calculo
 from app.reports.acta_inspeccion import imprimir_acta_inspeccion
 from app.reports.acta_prueba import imprimir_acta_prueba
@@ -79,6 +80,7 @@ class MainWindow(QMainWindow):
         inspeccion.addAction(self._action("Medición de &Dureza…", self._abrir_med_dur))
         inspeccion.addSeparator()
         inspeccion.addAction(self._action("Actas de &Verificación…", self._abrir_acta_ver))
+        inspeccion.addAction(self._action("Sol&daduras…", self._abrir_soldaduras))
 
         reportes = mb.addMenu("&Reportes")
         reportes.addAction(self._action("Memoria de &Cálculo (PDF)", self._imprimir_mc))
@@ -181,6 +183,7 @@ class MainWindow(QMainWindow):
             ("Medición de Espesores",      self._abrir_med_esp),
             ("Medición de Dureza",     self._abrir_med_dur),
             ("Actas de Verificación",  self._abrir_acta_ver),
+            ("Soldaduras",             self._abrir_soldaduras),
         ]:
             b = QPushButton(label)
             b.clicked.connect(slot)
@@ -357,6 +360,11 @@ class MainWindow(QMainWindow):
         if not self._require_modelo():
             return
         ActaVerForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    def _abrir_soldaduras(self):
+        if not self._require_modelo():
+            return
+        SoldaduraInspForm(modelo_id=self._modelo_id, parent=self).exec()
 
     # ------------------------------------------------------------------
     # Slots — reports

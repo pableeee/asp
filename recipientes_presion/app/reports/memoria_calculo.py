@@ -20,6 +20,7 @@ from app.models.cabeza_esfer import obtener_cabeza_esfer
 from app.models.tapa import obtener_tapa, C_FACTORS
 from app.models.placa import obtener_placa, C_PLACA, TIPO_DESC
 from app.models.material import tension_admisible
+from app.models.soldadura_insp import obtener_soldadura
 
 
 # ---------------------------------------------------------------------------
@@ -348,6 +349,48 @@ def _generar_html(modelo, modelo_id: int) -> str:
         if placa.peso:
             sections.append(_row("Peso total", f"{placa.peso:.1f} kg", "calc"))
         sections.append("</table>")
+
+    # ---- Soldaduras ----
+    sol = obtener_soldadura(modelo_id)
+    _sol_fields = [
+        sol.long_tipo, sol.long_metodo, sol.long_radiografiado,
+        sol.long_refuerzos, sol.long_otros,
+        sol.circ_tipo, sol.circ_metodo, sol.circ_radiografiado,
+        sol.circ_refuerzos, sol.circ_otros,
+        sol.alivio_tipo, sol.alivio_metodo,
+    ]
+    if any(_sol_fields):
+        sections.append(f"<h2>{sec_num}. Soldaduras</h2>")
+        sec_num += 1
+        sections.append("<table>")
+        sections.append(
+            "<tr>"
+            "<th style='width:30%'>Campo</th>"
+            "<th style='width:35%'>Sold. Longitudinal</th>"
+            "<th style='width:35%'>Sold. Circunferencial</th>"
+            "</tr>"
+        )
+        rows_weld = [
+            ("Tipo",          sol.long_tipo,          sol.circ_tipo),
+            ("Método",        sol.long_metodo,        sol.circ_metodo),
+            ("Radiografiado", sol.long_radiografiado, sol.circ_radiografiado),
+            ("Refuerzos",     sol.long_refuerzos,     sol.circ_refuerzos),
+            ("Otros Ensayos", sol.long_otros,         sol.circ_otros),
+        ]
+        for label, lv, cv in rows_weld:
+            sections.append(
+                f"<tr><td class='head'>{label}</td>"
+                f"<td>{lv or '—'}</td>"
+                f"<td>{cv or '—'}</td></tr>"
+            )
+        sections.append("</table>")
+        if sol.alivio_tipo or sol.alivio_metodo:
+            sections.append("<table>")
+            sections.append(_row("Alivio de Tensiones — Tipo", sol.alivio_tipo or "—"))
+            sections.append(_row("Alivio de Tensiones — Método", sol.alivio_metodo or "—"))
+            sections.append("</table>")
+        if sol.notas:
+            sections.append(f"<p><b>Notas:</b> {sol.notas}</p>")
 
     # ---- Footer ----
     sections.append("""
