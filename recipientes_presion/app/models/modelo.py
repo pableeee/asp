@@ -72,6 +72,17 @@ def listar_modelos() -> list:
     return [_row_to_modelo(r) for r in rows]
 
 
+def listar_modelos_empresa(empresa_id: int) -> list:
+    conn = get_connection()
+    cur = conn.execute(
+        "SELECT * FROM modelos WHERE empresa_id = ? ORDER BY nombre",
+        (empresa_id,),
+    )
+    rows = cur.fetchall()
+    conn.close()
+    return [_row_to_modelo(r) for r in rows]
+
+
 def obtener_modelo(modelo_id: int) -> Optional[Modelo]:
     conn = get_connection()
     cur = conn.execute("SELECT * FROM modelos WHERE id = ?", (modelo_id,))

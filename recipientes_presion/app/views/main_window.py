@@ -30,6 +30,9 @@ from app.reports.acta_prueba import imprimir_acta_prueba
 from app.reports.acta_espesores import imprimir_acta_espesores
 from app.reports.acta_dureza import imprimir_acta_dureza
 from app.reports.acta_verificacion import imprimir_acta_verificacion
+from app.reports.decl_opds import imprimir_decl_opds
+from app.reports.decl_ci import imprimir_decl_ci
+from app.views.configuracion_form import ConfiguracionForm
 
 
 class MainWindow(QMainWindow):
@@ -86,6 +89,12 @@ class MainWindow(QMainWindow):
         reportes.addAction(self._action("Acta Medición &Dureza (PDF)", self._imprimir_acta_dur))
         reportes.addSeparator()
         reportes.addAction(self._action("Acta de &Verificación (PDF)", self._imprimir_acta_ver))
+        reportes.addSeparator()
+        reportes.addAction(self._action("Declaración Jurada &OPDS (PDF)", self._imprimir_decl_opds))
+        reportes.addAction(self._action("Declaración Jurada &CIPBA (PDF)", self._imprimir_decl_ci))
+
+        herramientas = mb.addMenu("&Herramientas")
+        herramientas.addAction(self._action("&Configuración…", self._abrir_configuracion))
 
     @staticmethod
     def _action(text: str, slot) -> QAction:
@@ -188,6 +197,8 @@ class MainWindow(QMainWindow):
             ("Acta Medición Espesores (PDF)",     self._imprimir_acta_esp),
             ("Acta Medición Dureza (PDF)",        self._imprimir_acta_dur),
             ("Acta de Verificación (PDF)",        self._imprimir_acta_ver),
+            ("Decl. Jurada OPDS (PDF)",           self._imprimir_decl_opds),
+            ("Decl. Jurada CIPBA (PDF)",          self._imprimir_decl_ci),
         ]:
             b = QPushButton(label)
             b.clicked.connect(slot)
@@ -384,3 +395,12 @@ class MainWindow(QMainWindow):
         if not self._require_modelo():
             return
         imprimir_acta_verificacion(self._modelo_id, parent=self)
+
+    def _imprimir_decl_opds(self):
+        imprimir_decl_opds(parent=self)
+
+    def _imprimir_decl_ci(self):
+        imprimir_decl_ci(parent=self)
+
+    def _abrir_configuracion(self):
+        ConfiguracionForm(parent=self).exec()

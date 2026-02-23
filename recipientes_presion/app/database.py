@@ -241,6 +241,11 @@ CREATE TABLE IF NOT EXISTS actas_verificacion (
     ref_valvula TEXT
 );
 
+CREATE TABLE IF NOT EXISTS configuracion (
+    clave TEXT PRIMARY KEY,
+    valor TEXT
+);
+
 CREATE TABLE IF NOT EXISTS vsv_catalogo (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     marca TEXT NOT NULL,
@@ -324,6 +329,10 @@ def init_db():
     _add_column(conn, "modelos", "nro_serie",          "TEXT")
     _add_column(conn, "modelos", "anio_fabricacion",   "INTEGER")
     _add_column(conn, "modelos", "nro_inscripcion",    "TEXT")
+
+    # Extend empresas with OPDS/CI declaration fields
+    _add_column(conn, "empresas", "expediente", "TEXT")
+    _add_column(conn, "empresas", "rubro",      "TEXT")
 
     cur = conn.execute("SELECT COUNT(*) FROM materiales_astm")
     if cur.fetchone()[0] == 0:

@@ -46,6 +46,12 @@ class EmpresaForm(QDialog):
         self.ed_email = QLineEdit()
         form.addRow("Email:", self.ed_email)
 
+        self.ed_expediente = QLineEdit()
+        form.addRow("Expediente OPDS:", self.ed_expediente)
+
+        self.ed_rubro = QLineEdit()
+        form.addRow("Rubro:", self.ed_rubro)
+
         layout.addLayout(form)
 
         buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
@@ -63,6 +69,8 @@ class EmpresaForm(QDialog):
         self.ed_contacto.setText(e.contacto)
         self.ed_telefono.setText(e.telefono)
         self.ed_email.setText(e.email)
+        self.ed_expediente.setText(e.expediente)
+        self.ed_rubro.setText(e.rubro)
 
     def _save(self):
         nombre = self.ed_nombre.text().strip()
@@ -76,7 +84,9 @@ class EmpresaForm(QDialog):
         e.provincia = self.ed_provincia.text().strip()
         e.cuit      = self.ed_cuit.text().strip()
         e.contacto  = self.ed_contacto.text().strip()
-        e.telefono  = self.ed_telefono.text().strip()
-        e.email     = self.ed_email.text().strip()
+        e.telefono    = self.ed_telefono.text().strip()
+        e.email       = self.ed_email.text().strip()
+        e.expediente  = self.ed_expediente.text().strip()
+        e.rubro       = self.ed_rubro.text().strip()
         e.save()
         self.accept()
