@@ -67,6 +67,7 @@ recipientes_presion/
 | `MedicionEsp` | `medicion_esp.py` | Ultrasonic thickness measurements (multi) — 4×4 shell + 2×6 head grid |
 | `MedicionDur` | `medicion_dur.py` | Hardness measurements (multi) — 2×4 shell + 2×4 head grid |
 | `ActaVer` | `acta_ver.py` | Verification certificate (multi) |
+| `SoldaduraInsp` | `soldadura_insp.py` | Weld inspection record (single per vessel) — longitudinal & circumferential weld + stress relief |
 | `valvula_sizing` | `valvula_sizing.py` | PSV sizing calculations (no DB) — API 520 gas/steam/liquid |
 
 ### Reference / catalog tables (no per-vessel FK)
@@ -91,6 +92,8 @@ recipientes_presion/
 | Declaración Jurada CIPBA | `decl_ci.imprimir_decl_ci` |
 
 > **Placa Tubular in reports:** `memoria_calculo` includes a full Placa Tubular section (formula, all fields) when one exists. `acta_espesores` shows `espesor_calc / espesor_nom` as a reference row in the vessel data block.
+
+> **Soldaduras in reports:** `memoria_calculo` includes a conditional Soldaduras section (only when at least one field is non-empty) showing a 3-column table (campo / longitudinal / circunferencial) plus stress-relief rows and optional notas.
 
 > **Legal declarations:** Both OPDS and CIPBA declarations select vessels by company (not by individual vessel). `decl_opds` assigns per-vessel OPDS tariff codes (1.2 / 1.4.1 / 1.4.2 / 1.5.1 / 1.5.2) based on service type and volume. `decl_ci` computes CIPBA honorarios using `TablaHonor` `K1 + K2·(P×V)^Exp` per task (f.2–f.11) with grouping coefficient `1.12 / N^0.125`. Both use professional/firm data from `Configuracion`.
 
@@ -134,7 +137,7 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | 9 | `ActasVer` | `actas_verificacion` |
 | 10 | `ValSegMod`, `ValSegNor` | `vsv_catalogo`, `vsv_orificos` |
 
-**Access tables intentionally not migrated:** `Bridas`/`Bridas1` (flange calcs — separate sub-project), `BulonesMET`/`BulonesUNC`/`MatBulon`/`Juntas` (fastener/gasket data — out of scope), `Calderas` (boilers — out of scope), `Honorarios`/`TablaHonor`/`Aranceles` (billing — out of scope), `RadSol` (weld RT records — 2 rows, pending weld inspection feature), `*Imp`/`PrintActas` (VB6 print-staging tables — replaced by PDF reports), `ASTM`/`IRAM` (replaced by `materiales_astm`).
+**Access tables intentionally not migrated:** `Bridas`/`Bridas1` (flange calcs — separate sub-project), `BulonesMET`/`BulonesUNC`/`MatBulon`/`Juntas` (fastener/gasket data — out of scope), `Calderas` (boilers — out of scope), `Honorarios`/`TablaHonor`/`Aranceles` (billing — out of scope), `RadSol` (weld RT records — 2 rows, superseded by `SoldaduraInsp`), `*Imp`/`PrintActas` (VB6 print-staging tables — replaced by PDF reports), `ASTM`/`IRAM` (replaced by `materiales_astm`).
 
 ### Git history
 
@@ -149,13 +152,11 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | `e6573de` | Migrate valve catalog (`ValSegMod` + `ValSegNor`) |
 | `32d3ad2` | Add placa tubular to Memoria de Cálculo and Acta de Espesores reports |
 | `41ab925` | Phase 4 — legal declarations (OPDS + CIPBA), settings dialog, empresa rubro/expediente |
+| `1da26c7` | Add weld inspection records (`SoldaduraInsp`) — model, DB table, form, main window, Memoria de Cálculo section |
 
 ---
 
 ## What remains (vs VB6 original)
-
-### Medium priority
-- **Weld inspection records** — data-only RT/UT weld records per seam (`clsRadSol`, `clsUltSol`); note: the VB6 form `frmSoldad` was already commented-out/non-functional
 
 ### Low priority / separate project
 - **Fastener & gasket data** (`clsBulon`, `clsJunta`)
