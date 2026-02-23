@@ -18,6 +18,7 @@ from app.models.cabeza_conic import obtener_cabeza_conic, CabezaConic
 from app.models.cabeza_toris import obtener_cabeza_toris, CabezaToris
 from app.models.cabeza_esfer import obtener_cabeza_esfer
 from app.models.tapa import obtener_tapa, C_FACTORS
+from app.models.placa import obtener_placa, C_PLACA, TIPO_DESC
 from app.models.material import tension_admisible
 
 
@@ -314,6 +315,38 @@ def _generar_html(modelo, modelo_id: int) -> str:
         sections.append(_row("Espesor Nominal Adoptado", f"{tapa.espesor_nom:.2f} mm", "res"))
         if tapa.peso:
             sections.append(_row("Peso total", f"{tapa.peso:.1f} kg", "calc"))
+        sections.append("</table>")
+
+    # ---- Placa Tubular ----
+    placa = obtener_placa(modelo_id)
+    if placa and placa.d:
+        S = tension_admisible(placa.material, T)
+        S_str = f"{S:.2f} MPa" if S else "N/D"
+        tipo_desc = TIPO_DESC.get(placa.tipo_placa, placa.tipo_placa)
+        sections.append(f"<h2>{sec_num}. Placa Tubular</h2>")
+        sec_num += 1
+        sections.append(
+            "<p class='formula'>Fórmula: t = d · k · √(C · P / (S · e)) ; "
+            f"C = {C_PLACA:.2f} (fijo)  — ASME VIII-1 UG-34</p>"
+        )
+        sections.append("<table>")
+        sections.append(_row("Cantidad", str(placa.cantidad)))
+        sections.append(_row("Configuración", tipo_desc))
+        sections.append(_row("Material", placa.material))
+        sections.append(_row("Tensión Admisible S", S_str, "calc"))
+        sections.append(_row("Diámetro Total D0", f"{placa.D0:.1f} mm"))
+        sections.append(_row("Diámetro Efectivo d", f"{placa.d:.1f} mm"))
+        sections.append(_row("Factor C", f"{C_PLACA:.2f}", "calc"))
+        sections.append(_row("Coef. de Refuerzo k", f"{placa.factor_k:.3f}", "calc"))
+        sections.append(_row("Eficiencia de Junta e", f"{placa.eficiencia:.2f}"))
+        sections.append(_row("Espesor Mínimo Calculado", f"{placa.espesor_calc:.3f} mm", "res"))
+        sections.append(_row("Espesor Nominal Adoptado", f"{placa.espesor_nom:.2f} mm", "res"))
+        if placa.espesor_env:
+            sections.append(_row("Espesor Medido / Existente", f"{placa.espesor_env:.2f} mm"))
+        if placa.desarrollo:
+            sections.append(_row("Área de Placa", f"{placa.desarrollo:.4f} m²", "calc"))
+        if placa.peso:
+            sections.append(_row("Peso total", f"{placa.peso:.1f} kg", "calc"))
         sections.append("</table>")
 
     # ---- Footer ----

@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox
 from app.models.modelo import obtener_modelo
 from app.models.empresa import obtener_empresa
 from app.models.medicion_esp import listar_mediciones_esp, MedicionEsp, _E_COLS, _C_COLS
+from app.models.placa import obtener_placa
 
 
 _CSS = """
@@ -58,7 +59,7 @@ def imprimir_acta_espesores(modelo_id: int, parent=None) -> None:
     if not path:
         return
 
-    html = _generar_html(modelo, mediciones)
+    html = _generar_html(modelo, mediciones, modelo_id=modelo_id)
     doc = QTextDocument()
     doc.setHtml(html)
     printer = QPrinter(QPrinter.HighResolution)
@@ -120,7 +121,7 @@ def _reading_table(med: MedicionEsp, label: str, cols: list[str], n_zones: int, 
     return "<table>" + "".join(rows) + "</table>"
 
 
-def _generar_html(modelo, mediciones: list[MedicionEsp]) -> str:
+def _generar_html(modelo, mediciones: list[MedicionEsp], modelo_id: int = None) -> str:
     hoy = date.today().strftime("%d/%m/%Y")
     sections: list[str] = []
 
@@ -152,6 +153,13 @@ def _generar_html(modelo, mediciones: list[MedicionEsp]) -> str:
         sections.append(row("Nº de Inscripción", modelo.nro_inscripcion))
     sections.append(row("Presión de Diseño", f"{modelo.presion_max:.2f} bar"))
     sections.append(row("Código de Diseño", modelo.codigo or "—"))
+    if modelo_id is not None:
+        placa = obtener_placa(modelo_id)
+        if placa and placa.d:
+            sections.append(row(
+                "Placa Tubular — Esp. Calc. / Nom.",
+                f"{placa.espesor_calc:.3f} mm / {placa.espesor_nom:.2f} mm"
+            ))
     sections.append("</table>")
 
     # Each measurement session
