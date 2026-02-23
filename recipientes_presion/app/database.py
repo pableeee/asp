@@ -121,6 +121,23 @@ CREATE TABLE IF NOT EXISTS tapas_planas (
     peso REAL
 );
 
+CREATE TABLE IF NOT EXISTS placas_tubulares (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    modelo_id INTEGER REFERENCES modelos(id) ON DELETE CASCADE,
+    cantidad INTEGER DEFAULT 1,
+    D0 REAL,
+    d REAL,
+    tipo_placa TEXT,
+    factor_k REAL DEFAULT 1.0,
+    eficiencia REAL DEFAULT 1.0,
+    material TEXT,
+    espesor_calc REAL,
+    espesor_nom REAL,
+    espesor_env REAL,
+    desarrollo REAL,
+    peso REAL
+);
+
 CREATE TABLE IF NOT EXISTS inspecciones (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     modelo_id INTEGER REFERENCES modelos(id) ON DELETE CASCADE,
