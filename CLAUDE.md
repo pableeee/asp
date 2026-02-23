@@ -4,95 +4,130 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-**AuditorRecip_SF** is a Visual Basic 6 (VB6) desktop application for auditing and inspecting unfired pressure vessels ("Recipientes a Presión Sin Fuego") in Argentina. It produces inspection reports, calculation memories, test records, and calibration certificates, all stored in a Microsoft Access database and exported to Word documents.
+This repository contains two things:
 
-## Building and Running
+1. **`AuditorRecip_SF` (VB6 original)** — the legacy Visual Basic 6 application in the root directory (`.vbp`, `.frm`, `.cls` files).
+2. **`recipientes_presion/` (Python rewrite)** — an active Python/PySide6 rewrite of the same application, which is the primary development target.
 
-- Open **`AuditorRecip_SF.vbp`** (main project) or **`GrupRP.vbg`** (project group) in the Visual Basic 6 IDE.
-- Compile via **File → Make AuditorRecip_SF.exe**.
-- The compiled executable is `AuditorRecip_SF.exe`.
-- The **`Bridas.vbp`** sub-project handles flange calculations and compiles independently.
+The application audits unfired pressure vessels ("Recipientes a Presión Sin Fuego") in Argentina, producing ASME VIII design calculations, inspection records, test records, and PDF reports.
 
-There is no command-line build system; all compilation and debugging is done through the VB6 IDE.
+---
 
-## Project Structure
+## Python Rewrite — `recipientes_presion/`
 
-The repository contains two VB6 projects grouped in `GrupRP.vbg`:
+### Running
 
-- **`AuditorRecip_SF.vbp`** — Main auditing application (pressure vessels)
-- **`Bridas.vbp`** — Standalone flange (brida) calculation module (source files in `Bridas/`)
-- A third project `Empresas Contactos/Usuario.vbp` is referenced by the group but lives in a sibling directory
+```bash
+cd recipientes_presion
+python3 main.py
+```
 
-## Architecture
+No build step. Requires Python 3.10+ and PySide6 (`pip install PySide6`).
 
-### Entry Point and Global State
+### Architecture
 
-`modMain.bas` is the entry point (`Sub Main`). It defines application-wide globals used throughout all forms and classes:
+```
+recipientes_presion/
+  main.py                  # Entry point: init_db() then MainWindow
+  app/
+    database.py            # SQLite schema, get_connection(), init_db()
+    models/                # Dataclasses + SQL (no ORM)
+    views/                 # QDialog / QMainWindow forms
+    reports/               # HTML→PDF via QTextDocument + QPrinter
+  data/
+    recipientes.db         # SQLite database (runtime, gitignored)
+```
 
-- `db As Database` — Global DAO database connection (opened once at startup)
-- `strPath` / `strData` — File system path and filename of the main Access database (`AuditorRecip_SF.mdb`)
-- `strPathEmp` / `strDataEmp` — Path and filename of the companies/contacts database (`GestionComercial.mdb`)
+**Pattern — models:** Each model is a `@dataclass` with `save()` / `delete()` methods that issue direct SQL via `get_connection()`. Multi-record entities have `listar_*(modelo_id)` and `obtener_*(id)` functions. Single-record entities (one per vessel) use `obtener_*(modelo_id)` which returns a new blank instance if none exists.
 
-These globals must be set correctly in `modMain.bas` for the application to run. The paths currently point to a specific Windows user's directory and need to be updated per deployment.
+**Pattern — views:** Each form is a `QDialog` subclass. Multi-record forms (inspections, tests, measurements) use a master-list `QTableWidget` + Agregar/Editar/Eliminar buttons with a sub-dialog for editing a single record. Component forms (shell, heads) are single-record edit dialogs.
 
-### Data Layer
+**Pattern — reports:** Each report is a module with one public function `imprimir_*(modelo_id, parent)` that builds an HTML string, renders it via `QTextDocument`, and prints to PDF via `QPrinter`. A `QFileDialog` prompts for the save path.
 
-All persistence uses **Microsoft DAO 3.6** (`dao360.dll`) against two Access `.mdb` files. There is no ORM — SQL strings are constructed directly in class methods. Each business class opens a reference to the global `db` object.
+**DB migrations:** New columns are added via `_add_column(conn, table, col, type)` in `init_db()` — idempotent (silently ignores duplicate-column errors).
 
-Most entities are keyed by three fields: `Usuario` (logged-in user), `Modelo` (equipment model ID), and `ID` (record ID).
+### Models implemented
 
-### Class Structure
+| Model | File | Description |
+|---|---|---|
+| `Modelo` | `modelo.py` | Vessel record (design pressure, temp, fluid, empresa, nro_serie, etc.) |
+| `Empresa` | `empresa.py` | Client company |
+| `Envolvente` | `envolvente.py` | Cylindrical shell — ASME UG-27 |
+| `CabezaElipt` | `cabeza_elipt.py` | 2:1 Elliptic head — ASME UG-32(d) |
+| `CabezaConic` | `cabeza_conic.py` | Conical head — ASME UG-32(g) |
+| `CabezaToris` | `cabeza_toris.py` | Torispherical head — ASME UG-32(i) |
+| `CabezaEsfer` | `cabeza_esfer.py` | Spherical/hemispheric head — ASME UG-32(e) |
+| `TapaPlana` | `tapa.py` | Flat plate — ASME UG-34 |
+| `Inspeccion` | `inspeccion.py` | Inspection record (multi) |
+| `PruebaH` | `prueba_h.py` | Hydrostatic test (multi) |
+| `PruebaN` | `prueba_n.py` | Pneumatic test (multi) |
+| `ValvulaSeg` | `valvula_seg.py` | Safety valve record (single per vessel) |
+| `MedicionEsp` | `medicion_esp.py` | Ultrasonic thickness measurements (multi) — 4×4 shell + 2×6 head grid |
+| `MedicionDur` | `medicion_dur.py` | Hardness measurements (multi) — 2×4 shell + 2×4 head grid |
+| `ActaVer` | `acta_ver.py` | Verification certificate (multi) |
+| `valvula_sizing` | `valvula_sizing.py` | PSV sizing calculations (no DB) — API 520 gas/steam/liquid |
 
-Business logic is encapsulated in VB6 classes (`cls*`). Each class corresponds to a domain entity and exposes data as `Property Get/Let` pairs plus methods to load from and save to the database.
+### Reports implemented
 
-Key classes:
-
-| Class | Domain entity |
+| Report | Function |
 |---|---|
-| `clsAparato` | Pressure vessel (main equipment record) |
-| `clsModelo` | Equipment model/template |
-| `clsEnvol` | Cylindrical shell (envolvente) — thickness & weight calculations |
-| `clsElipt` | Elliptic head calculations |
-| `clsConic` | Conical head calculations |
-| `clsEsfer` | Spherical head calculations |
-| `clsToris` | Torispherical head calculations |
-| `clsTapa` | Flat plate/cover calculations |
-| `clsBrida` | Flange calculations (ASME) |
-| `clsJunta` | Gasket data |
-| `clsBulon` | Bolt data |
-| `clsValSeg` | Safety valve (sizing & calibration data) |
-| `clsInspec` | Inspection record |
-| `clsMedEsp` | Thickness measurement (ultrasonic) |
-| `clsMedDur` | Hardness measurement |
-| `clsActVer` | Verification certificate |
-| `clsMemCalc` | Calculation memory/report |
-| `clsPruebaH` | Hydrostatic test record |
-| `clsPruebaN` | Pneumatic test record |
-| `clsAcero` | Steel material properties |
-| `clsEmpresa` | Company/client data |
-| `clsUsuario` | User account |
-| `clsArancel` | Fee schedule |
-| `clsHonor` | Professional fee record |
-| `clsRadSol` / `clsUltSol` | Weld radiography / ultrasonic weld inspection |
+| Memoria de Cálculo | `memoria_calculo.imprimir_memoria_calculo` |
+| Acta de Inspección | `acta_inspeccion.imprimir_acta_inspeccion` |
+| Acta Prueba Hidrostática/Neumática | `acta_prueba.imprimir_acta_prueba(tipo='H'/'N')` |
+| Acta Medición de Espesores | `acta_espesores.imprimir_acta_espesores` |
+| Acta Medición de Dureza | `acta_dureza.imprimir_acta_dureza` |
+| Acta de Verificación | `acta_verificacion.imprimir_acta_verificacion` |
 
-### Forms
+### PSV Sizing (valvula_sizing.py)
 
-Forms (`frm*.frm`) contain all UI logic and directly instantiate classes to read/write data. Report generation forms (`frmImpMC`, `frmImpDesVS`, `frmImpActaVer`, `frmActaME`, `frmActaMD`, `frmActaPH`, `frmActaPN`) use Word Automation (`Microsoft Word 9.0 Object Library`) to populate and print Word document templates from the `Reportes/` directory.
+All SI units. Three service types:
+- **Gas/vapour:** `size_gas()` — API 520 critical-flow formula, `C_SI = 0.03948 × √[k·(2/(k+1))^((k+1)/(k−1))]`, `A = W/(C_SI·Kd·Kb·P₁)·√(T·Z/M)`
+- **Steam:** `size_steam()` — Napier approximation, `A = 190.7·W/(Kd·Ksh·P₁_kPa)`, Ksh computed automatically from temperature
+- **Liquid:** `size_liquid()` — `A = 11.78·Q/(Kd·Kw·Kv·√(ΔP/G))`
 
-`frmInicio` is the main window shown after startup; it provides navigation to all other modules via a toolbar.
+`next_api526(area_mm2)` returns the next standard API 526 orifice (D through T).
 
-### Reportes Directory
+### Data migration
 
-`Reportes/` contains subdirectories with Word document templates for each report type (inspection records, calculation memories, calibration certificates, hydrostatic/pneumatic test records, etc.). These are filled programmatically via Word Automation.
+`migrate_access.py` migrates from the original Access `.mdb` to SQLite using extracted `mdbtools` binaries (no sudo required). Run with:
 
-### Bridas Sub-project
+```bash
+cd recipientes_presion
+echo "y" | python3 migrate_access.py
+```
 
-The `Bridas/` directory mirrors the main project structure but is focused exclusively on ASME flange calculations. It uses its own `modMain1.bas` entry point and a separate Access database. Classes are suffixed with `1` (e.g., `clsBrida1`, `clsAcero1`) to avoid naming conflicts with the main project.
+mdbtools binaries must be extracted to `/tmp/mdbtools-extracted/`. The script maps Access composite text keys `(Usuario, Modelo)` to SQLite integer FKs.
 
-## External Dependencies (OCX/DLL)
+### Git history
 
-Required on the target Windows machine:
-- `dao360.dll` — Microsoft DAO 3.6 (Access database engine)
-- `MSCOMCTL.OCX` — Microsoft Common Controls (ListView, TreeView, Toolbar, etc.)
-- `mscomct2.ocx` — Microsoft Common Controls 2 (DatePicker, etc.)
-- `MSWORD.OLB` — Microsoft Word type library (for report generation via Word Automation)
+| Commit | Description |
+|---|---|
+| `fcc80f8` | Initial commit — Phase 1 (ASME calculations) + Phase 2 (inspection workflow) |
+| `8fdf07a` | Data migration from Access DB (598 empresas, 1844 modelos, ...) |
+| `0896fd6` | Phase 3 — thickness/hardness measurements, verification certificate, PSV sizing |
+
+---
+
+## What remains (vs VB6 original)
+
+### Medium priority
+- **Safety valve model catalog** — reference table of valve makes/models with rated orifice areas
+- **Nameplate data** (`clsPlaca`) — vessel nameplate inscription + plate thickness calc `t = d·k·√(P·C/(S·e))`
+- **Weld inspection records** — data-only RT/UT weld records per seam (`clsRadSol`, `clsUltSol`); note: the VB6 form `frmSoldad` was already commented-out/non-functional
+- **Legal declarations** — sworn declaration PDFs for RSPA/SRT regulation (`frmDecJurCI`, `frmDecJurSPA`)
+
+### Low priority / separate project
+- **Fastener & gasket data** (`clsBulon`, `clsJunta`)
+- **Flange calculations** (`Bridas.vbp`) — entire separate VB6 sub-project; ASME flange sizing
+
+---
+
+## VB6 Original (reference only)
+
+The legacy VB6 source lives in the repo root. It is **not actively developed** — it exists as reference for the Python rewrite.
+
+- Entry point: `modMain.bas` (`Sub Main`)
+- Database: Microsoft DAO 3.6 against `AuditorRecip_SF.mdb` (Access)
+- Reports: Word Automation against `.doc` templates in `Reportes/`
+- Build: open `GrupRP.vbg` in the VB6 IDE → File → Make
+- Required OCX/DLL: `dao360.dll`, `MSCOMCTL.OCX`, `mscomct2.ocx`, `MSWORD.OLB`
