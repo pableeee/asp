@@ -51,7 +51,8 @@ recipientes_presion/
 | Model | File | Description |
 |---|---|---|
 | `Modelo` | `modelo.py` | Vessel record (design pressure, temp, fluid, empresa, nro_serie, etc.) |
-| `Empresa` | `empresa.py` | Client company |
+| `Empresa` | `empresa.py` | Client company (nombre, dirección, ciudad, provincia, CUIT, teléfono, rubro, expediente OPDS) |
+| `Configuracion` | `configuracion.py` | Key-value settings — firm name/address/phone/email, two professionals (name, domicilios, CIPBA/OPDS matricula) |
 | `Envolvente` | `envolvente.py` | Cylindrical shell — ASME UG-27 |
 | `CabezaElipt` | `cabeza_elipt.py` | 2:1 Elliptic head — ASME UG-32(d) |
 | `CabezaConic` | `cabeza_conic.py` | Conical head — ASME UG-32(g) |
@@ -86,8 +87,12 @@ recipientes_presion/
 | Acta Medición de Espesores | `acta_espesores.imprimir_acta_espesores` |
 | Acta Medición de Dureza | `acta_dureza.imprimir_acta_dureza` |
 | Acta de Verificación | `acta_verificacion.imprimir_acta_verificacion` |
+| Declaración Jurada OPDS | `decl_opds.imprimir_decl_opds` |
+| Declaración Jurada CIPBA | `decl_ci.imprimir_decl_ci` |
 
 > **Placa Tubular in reports:** `memoria_calculo` includes a full Placa Tubular section (formula, all fields) when one exists. `acta_espesores` shows `espesor_calc / espesor_nom` as a reference row in the vessel data block.
+
+> **Legal declarations:** Both OPDS and CIPBA declarations select vessels by company (not by individual vessel). `decl_opds` assigns per-vessel OPDS tariff codes (1.2 / 1.4.1 / 1.4.2 / 1.5.1 / 1.5.2) based on service type and volume. `decl_ci` computes CIPBA honorarios using `TablaHonor` `K1 + K2·(P×V)^Exp` per task (f.2–f.11) with grouping coefficient `1.12 / N^0.125`. Both use professional/firm data from `Configuracion`.
 
 ### PSV Sizing (valvula_sizing.py)
 
@@ -143,6 +148,7 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | `7224b78` | Migrate `ActasVer` → `actas_verificacion` (277 records) |
 | `e6573de` | Migrate valve catalog (`ValSegMod` + `ValSegNor`) |
 | `32d3ad2` | Add placa tubular to Memoria de Cálculo and Acta de Espesores reports |
+| `41ab925` | Phase 4 — legal declarations (OPDS + CIPBA), settings dialog, empresa rubro/expediente |
 
 ---
 
@@ -150,7 +156,6 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 
 ### Medium priority
 - **Weld inspection records** — data-only RT/UT weld records per seam (`clsRadSol`, `clsUltSol`); note: the VB6 form `frmSoldad` was already commented-out/non-functional
-- **Legal declarations** — sworn declaration PDFs for RSPA/SRT regulation (`frmDecJurCI`, `frmDecJurSPA`)
 
 ### Low priority / separate project
 - **Fastener & gasket data** (`clsBulon`, `clsJunta`)
