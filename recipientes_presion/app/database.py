@@ -241,6 +241,26 @@ CREATE TABLE IF NOT EXISTS actas_verificacion (
     ref_valvula TEXT
 );
 
+CREATE TABLE IF NOT EXISTS vsv_catalogo (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    marca TEXT NOT NULL,
+    modelo TEXT NOT NULL,
+    tipo TEXT,
+    rango_presion TEXT,
+    rango_temp TEXT,
+    material_cpo TEXT,
+    material_int TEXT,
+    material_res TEXT
+);
+
+CREATE TABLE IF NOT EXISTS vsv_orificos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    marca TEXT NOT NULL,
+    orificio TEXT NOT NULL,
+    diametro REAL,
+    kd REAL
+);
+
 CREATE TABLE IF NOT EXISTS materiales_astm (
     designacion TEXT PRIMARY KEY,
     aplicacion TEXT,

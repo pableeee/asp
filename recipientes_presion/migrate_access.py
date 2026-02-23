@@ -660,7 +660,7 @@ def run():
     # ------------------------------------------------------------------
     # 9. ActasVer
     # ------------------------------------------------------------------
-    print("\n[9/9] Importing ActasVer → actas_verificacion …")
+    print("\n[9/10] Importing ActasVer → actas_verificacion …")
     n = 0
     for r in export_table("ActasVer"):
         usuario = _s(r.get("Usuario"))
@@ -709,6 +709,48 @@ def run():
     print(f"   → {n} actas de verificación.")
 
     # ------------------------------------------------------------------
+    # 10. Valve catalog — ValSegMod + ValSegNor
+    # ------------------------------------------------------------------
+    print("\n[10/10] Importing valve catalog (ValSegMod + ValSegNor) …")
+    n = 0
+    for r in export_table("ValSegMod"):
+        conn.execute(
+            """INSERT INTO vsv_catalogo
+               (marca, modelo, tipo, rango_presion, rango_temp,
+                material_cpo, material_int, material_res)
+               VALUES (?,?,?,?,?,?,?,?)""",
+            (
+                _s(r.get("Marca")),
+                _s(r.get("Modelo")),
+                _s(r.get("Tipo")),
+                _s(r.get("RanPre")),
+                _s(r.get("RanTmp")),
+                _s(r.get("MatCpo")),
+                _s(r.get("MatInt")),
+                _s(r.get("MatRes")),
+            ),
+        )
+        n += 1
+    conn.commit()
+    print(f"   → {n} modelos de válvula.")
+
+    n = 0
+    for r in export_table("ValSegNor"):
+        conn.execute(
+            """INSERT INTO vsv_orificos (marca, orificio, diametro, kd)
+               VALUES (?,?,?,?)""",
+            (
+                _s(r.get("Norma")),
+                _s(r.get("Orificio")),
+                _f(r.get("DiaOrf")),
+                _f(r.get("Kd")),
+            ),
+        )
+        n += 1
+    conn.commit()
+    print(f"   → {n} orificios de válvula.")
+
+    # ------------------------------------------------------------------
     # Summary
     # ------------------------------------------------------------------
     conn.close()
@@ -721,7 +763,7 @@ def run():
                 "cabezas_conic", "cabezas_toris", "cabezas_esfer",
                 "tapas_planas", "placas_tubulares", "inspecciones",
                 "pruebas_h", "pruebas_n", "valvulas_seg",
-                "actas_verificacion"):
+                "actas_verificacion", "vsv_catalogo", "vsv_orificos"):
         cnt = c.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
         print(f"  {tbl:<22} {cnt:>6} rows")
     c.close()
