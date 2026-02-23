@@ -618,7 +618,7 @@ def run():
     # ------------------------------------------------------------------
     # 8. ValSeg
     # ------------------------------------------------------------------
-    print("\n[8/8] Importing ValSeg → valvulas_seg …")
+    print("\n[8/9] Importing ValSeg → valvulas_seg …")
     n = 0
     # ValSeg links by (Usuario=ModApa, Modelo=IDInterno) — confusingly named
     # Columns: NroActa,NroAcVer,Fecha,Usuario,ModApa,IDApa,Tag,...
@@ -658,6 +658,57 @@ def run():
     print(f"   → {n} válvulas de seguridad.")
 
     # ------------------------------------------------------------------
+    # 9. ActasVer
+    # ------------------------------------------------------------------
+    print("\n[9/9] Importing ActasVer → actas_verificacion …")
+    n = 0
+    for r in export_table("ActasVer"):
+        usuario = _s(r.get("Usuario"))
+        modelo  = _s(r.get("Modelo"))
+        id_int  = _s(r.get("IDInterno"))
+        mid = (aparato_modelo_map.get((usuario, modelo, id_int))
+               or design_to_first_modelo.get((usuario, modelo)))
+        if mid is None:
+            continue
+
+        # Pack secondary references into observaciones
+        obs_parts = []
+        if _s(r.get("FechaPH")):
+            obs_parts.append(f"Fecha PH: {_date(r.get('FechaPH'))}")
+        if _s(r.get("ProxPH")):
+            obs_parts.append(f"Próx. PH: {_date(r.get('ProxPH'))}")
+        if _s(r.get("CanVS")):
+            obs_parts.append(f"Cant. VSeg: {_s(r.get('CanVS'))}")
+        if _s(r.get("ActaRD")):
+            obs_parts.append(f"Acta RD: {_s(r.get('ActaRD'))}")
+        if _s(r.get("ActaUS")):
+            obs_parts.append(f"Acta US: {_s(r.get('ActaUS'))}")
+
+        conn.execute(
+            """INSERT INTO actas_verificacion
+               (modelo_id, fecha, nro_acta, marco, resultado,
+                observaciones, ref_inspeccion, ref_prueba_h,
+                ref_prueba_n, ref_espesores, ref_valvula)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                mid,
+                _date(r.get("Fecha")) or "1900-01-01",
+                _s(r.get("ActaNro")),
+                _s(r.get("Encuadre")),
+                "Aprobado",
+                " | ".join(obs_parts),
+                _s(r.get("ActaIE")),
+                _s(r.get("ActaPH")),
+                _s(r.get("ActaPN")),
+                _s(r.get("ActaME")),
+                _s(r.get("ActaVS")),
+            ),
+        )
+        n += 1
+    conn.commit()
+    print(f"   → {n} actas de verificación.")
+
+    # ------------------------------------------------------------------
     # Summary
     # ------------------------------------------------------------------
     conn.close()
@@ -669,7 +720,8 @@ def run():
     for tbl in ("empresas", "modelos", "envolventes", "cabezas_elipt",
                 "cabezas_conic", "cabezas_toris", "cabezas_esfer",
                 "tapas_planas", "placas_tubulares", "inspecciones",
-                "pruebas_h", "pruebas_n", "valvulas_seg"):
+                "pruebas_h", "pruebas_n", "valvulas_seg",
+                "actas_verificacion"):
         cnt = c.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
         print(f"  {tbl:<22} {cnt:>6} rows")
     c.close()
