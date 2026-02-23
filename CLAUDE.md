@@ -58,6 +58,7 @@ recipientes_presion/
 | `CabezaToris` | `cabeza_toris.py` | Torispherical head — ASME UG-32(i) |
 | `CabezaEsfer` | `cabeza_esfer.py` | Spherical/hemispheric head — ASME UG-32(e) |
 | `TapaPlana` | `tapa.py` | Flat plate — ASME UG-34 |
+| `PlacaTubular` | `placa.py` | Tubular plate / tubesheet — `t = d·k·√(C·P/(S·e))`, C=0.33 fixed |
 | `Inspeccion` | `inspeccion.py` | Inspection record (multi) |
 | `PruebaH` | `prueba_h.py` | Hydrostatic test (multi) |
 | `PruebaN` | `prueba_n.py` | Pneumatic test (multi) |
@@ -66,6 +67,14 @@ recipientes_presion/
 | `MedicionDur` | `medicion_dur.py` | Hardness measurements (multi) — 2×4 shell + 2×4 head grid |
 | `ActaVer` | `acta_ver.py` | Verification certificate (multi) |
 | `valvula_sizing` | `valvula_sizing.py` | PSV sizing calculations (no DB) — API 520 gas/steam/liquid |
+
+### Reference / catalog tables (no per-vessel FK)
+
+| Table | Description |
+|---|---|
+| `materiales_astm` | Allowable stress vs temperature (MPa) — seeded from `ASTM_SEED` in `database.py` |
+| `vsv_catalogo` | Safety valve catalog — make/model/type, pressure & temp range, materials (33 rows from VB6 DB) |
+| `vsv_orificos` | Orifice sizing data — marca, orifice ID, diameter (mm), Kd (70 rows from VB6 DB) |
 
 ### Reports implemented
 
@@ -96,25 +105,50 @@ cd recipientes_presion
 echo "y" | python3 migrate_access.py
 ```
 
-mdbtools binaries must be extracted to `/tmp/mdbtools-extracted/`. The script maps Access composite text keys `(Usuario, Modelo)` to SQLite integer FKs.
+mdbtools binaries must be extracted to `/tmp/mdbtools_extracted/` (and `libmdb3` to `/tmp/libmdb3_extracted/`). Install via:
+
+```bash
+apt-get download mdbtools libmdb3
+dpkg -x mdbtools_*.deb /tmp/mdbtools_extracted
+dpkg -x libmdb3_*.deb /tmp/libmdb3_extracted
+```
+
+The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Modelo, IDInterno)` to SQLite integer FKs. Migration steps:
+
+| Step | Access table(s) | SQLite table(s) |
+|---|---|---|
+| 1 | `Empresas` | `empresas` |
+| 2–3 | `Modelos` + `Aparatos` | `modelos` |
+| 4 | `Envolvente`, `Eliptico`, `Conos`, `Torisferico`, `Esferico`, `Tapas`, `Placas` | component tables |
+| 5 | `Inspec` | `inspecciones` |
+| 6 | `PruebaH` | `pruebas_h` |
+| 7 | `PruebaN` | `pruebas_n` |
+| 8 | `ValSeg` | `valvulas_seg` |
+| 9 | `ActasVer` | `actas_verificacion` |
+| 10 | `ValSegMod`, `ValSegNor` | `vsv_catalogo`, `vsv_orificos` |
+
+**Access tables intentionally not migrated:** `Bridas`/`Bridas1` (flange calcs — separate sub-project), `BulonesMET`/`BulonesUNC`/`MatBulon`/`Juntas` (fastener/gasket data — out of scope), `Calderas` (boilers — out of scope), `Honorarios`/`TablaHonor`/`Aranceles` (billing — out of scope), `RadSol` (weld RT records — 2 rows, pending weld inspection feature), `*Imp`/`PrintActas` (VB6 print-staging tables — replaced by PDF reports), `ASTM`/`IRAM` (replaced by `materiales_astm`).
 
 ### Git history
 
 | Commit | Description |
 |---|---|
-| `fcc80f8` | Initial commit — Phase 1 (ASME calculations) + Phase 2 (inspection workflow) |
-| `8fdf07a` | Data migration from Access DB (598 empresas, 1844 modelos, ...) |
+| `fcc80f8` | Phase 1 (ASME calculations) + Phase 2 (inspection workflow) |
+| `8fdf07a` | Data migration from Access DB |
 | `0896fd6` | Phase 3 — thickness/hardness measurements, verification certificate, PSV sizing |
+| `506b2ee` | Phase 4 — tubular plate (`PlacaTubular`) calculation |
+| `f57385a` | Add `Placas` to migration script |
+| `7224b78` | Migrate `ActasVer` → `actas_verificacion` (277 records) |
+| `e6573de` | Migrate valve catalog (`ValSegMod` + `ValSegNor`) |
 
 ---
 
 ## What remains (vs VB6 original)
 
 ### Medium priority
-- **Safety valve model catalog** — reference table of valve makes/models with rated orifice areas
-- **Nameplate data** (`clsPlaca`) — vessel nameplate inscription + plate thickness calc `t = d·k·√(P·C/(S·e))`
 - **Weld inspection records** — data-only RT/UT weld records per seam (`clsRadSol`, `clsUltSol`); note: the VB6 form `frmSoldad` was already commented-out/non-functional
 - **Legal declarations** — sworn declaration PDFs for RSPA/SRT regulation (`frmDecJurCI`, `frmDecJurSPA`)
+- **Placa tubular in reports** — `PrintRepMC18` and `PrintRepME18` in the VB6 joined to `Placas`; the Memoria de Cálculo and Acta de Espesores reports should include placa tubular data when present
 
 ### Low priority / separate project
 - **Fastener & gasket data** (`clsBulon`, `clsJunta`)
