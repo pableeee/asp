@@ -19,9 +19,16 @@ from app.views.inspeccion_form import InspeccionForm
 from app.views.prueba_h_form import PruebaHForm
 from app.views.prueba_n_form import PruebaNForm
 from app.views.valvula_seg_form import ValvulaSegForm
+from app.views.valvula_sizing_form import ValvulaSizingForm
+from app.views.medicion_esp_form import MedicionEspForm
+from app.views.medicion_dur_form import MedicionDurForm
+from app.views.acta_ver_form import ActaVerForm
 from app.reports.memoria_calculo import imprimir_memoria_calculo
 from app.reports.acta_inspeccion import imprimir_acta_inspeccion
 from app.reports.acta_prueba import imprimir_acta_prueba
+from app.reports.acta_espesores import imprimir_acta_espesores
+from app.reports.acta_dureza import imprimir_acta_dureza
+from app.reports.acta_verificacion import imprimir_acta_verificacion
 
 
 class MainWindow(QMainWindow):
@@ -62,12 +69,21 @@ class MainWindow(QMainWindow):
         inspeccion.addAction(self._action("Prueba &Hidrostática…", self._abrir_prueba_h))
         inspeccion.addAction(self._action("Prueba &Neumática…", self._abrir_prueba_n))
         inspeccion.addAction(self._action("&Válvula de Seguridad…", self._abrir_valvula_seg))
+        inspeccion.addAction(self._action("Dimensio&namiento Válvula…", self._abrir_vsv_sizing))
+        inspeccion.addAction(self._action("Medición de &Espesores…", self._abrir_med_esp))
+        inspeccion.addAction(self._action("Medición de &Dureza…", self._abrir_med_dur))
+        inspeccion.addSeparator()
+        inspeccion.addAction(self._action("Actas de &Verificación…", self._abrir_acta_ver))
 
         reportes = mb.addMenu("&Reportes")
         reportes.addAction(self._action("Memoria de &Cálculo (PDF)", self._imprimir_mc))
         reportes.addAction(self._action("Acta de &Inspección (PDF)", self._imprimir_acta_insp))
         reportes.addAction(self._action("Acta Prueba &Hidrostática (PDF)", self._imprimir_acta_ph))
         reportes.addAction(self._action("Acta Prueba &Neumática (PDF)", self._imprimir_acta_pn))
+        reportes.addAction(self._action("Acta Medición &Espesores (PDF)", self._imprimir_acta_esp))
+        reportes.addAction(self._action("Acta Medición &Dureza (PDF)", self._imprimir_acta_dur))
+        reportes.addSeparator()
+        reportes.addAction(self._action("Acta de &Verificación (PDF)", self._imprimir_acta_ver))
 
     @staticmethod
     def _action(text: str, slot) -> QAction:
@@ -145,10 +161,14 @@ class MainWindow(QMainWindow):
         gb_insp = QGroupBox("Inspección y Ensayos")
         iv = QVBoxLayout(gb_insp)
         for label, slot in [
-            ("Inspecciones",         self._abrir_inspecciones),
-            ("Prueba Hidrostática",  self._abrir_prueba_h),
-            ("Prueba Neumática",     self._abrir_prueba_n),
-            ("Válvula de Seguridad", self._abrir_valvula_seg),
+            ("Inspecciones",           self._abrir_inspecciones),
+            ("Prueba Hidrostática",    self._abrir_prueba_h),
+            ("Prueba Neumática",       self._abrir_prueba_n),
+            ("Válvula de Seguridad",       self._abrir_valvula_seg),
+            ("Dimensionamiento Válvula",   self._abrir_vsv_sizing),
+            ("Medición de Espesores",      self._abrir_med_esp),
+            ("Medición de Dureza",     self._abrir_med_dur),
+            ("Actas de Verificación",  self._abrir_acta_ver),
         ]:
             b = QPushButton(label)
             b.clicked.connect(slot)
@@ -162,6 +182,9 @@ class MainWindow(QMainWindow):
             ("Acta de Inspección (PDF)",          self._imprimir_acta_insp),
             ("Acta Prueba Hidrostática (PDF)",    self._imprimir_acta_ph),
             ("Acta Prueba Neumática (PDF)",       self._imprimir_acta_pn),
+            ("Acta Medición Espesores (PDF)",     self._imprimir_acta_esp),
+            ("Acta Medición Dureza (PDF)",        self._imprimir_acta_dur),
+            ("Acta de Verificación (PDF)",        self._imprimir_acta_ver),
         ]:
             b = QPushButton(label)
             b.clicked.connect(slot)
@@ -296,6 +319,26 @@ class MainWindow(QMainWindow):
             return
         ValvulaSegForm(modelo_id=self._modelo_id, parent=self).exec()
 
+    def _abrir_vsv_sizing(self):
+        if not self._require_modelo():
+            return
+        ValvulaSizingForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    def _abrir_med_esp(self):
+        if not self._require_modelo():
+            return
+        MedicionEspForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    def _abrir_med_dur(self):
+        if not self._require_modelo():
+            return
+        MedicionDurForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    def _abrir_acta_ver(self):
+        if not self._require_modelo():
+            return
+        ActaVerForm(modelo_id=self._modelo_id, parent=self).exec()
+
     # ------------------------------------------------------------------
     # Slots — reports
     # ------------------------------------------------------------------
@@ -318,3 +361,18 @@ class MainWindow(QMainWindow):
         if not self._require_modelo():
             return
         imprimir_acta_prueba(self._modelo_id, tipo="N", parent=self)
+
+    def _imprimir_acta_esp(self):
+        if not self._require_modelo():
+            return
+        imprimir_acta_espesores(self._modelo_id, parent=self)
+
+    def _imprimir_acta_dur(self):
+        if not self._require_modelo():
+            return
+        imprimir_acta_dureza(self._modelo_id, parent=self)
+
+    def _imprimir_acta_ver(self):
+        if not self._require_modelo():
+            return
+        imprimir_acta_verificacion(self._modelo_id, parent=self)

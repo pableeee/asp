@@ -173,6 +173,57 @@ CREATE TABLE IF NOT EXISTS valvulas_seg (
     nro_cert_calib TEXT
 );
 
+CREATE TABLE IF NOT EXISTS med_espesores (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    modelo_id INTEGER REFERENCES modelos(id) ON DELETE CASCADE,
+    fecha TEXT NOT NULL,
+    inspector TEXT,
+    equipo_med TEXT,
+    nro_acta TEXT,
+    resultado TEXT,
+    observaciones TEXT,
+    e11 REAL, e12 REAL, e13 REAL, e14 REAL,
+    e21 REAL, e22 REAL, e23 REAL, e24 REAL,
+    e31 REAL, e32 REAL, e33 REAL, e34 REAL,
+    e41 REAL, e42 REAL, e43 REAL, e44 REAL,
+    c11 REAL, c12 REAL, c13 REAL, c14 REAL, c15 REAL, c16 REAL,
+    c21 REAL, c22 REAL, c23 REAL, c24 REAL, c25 REAL, c26 REAL
+);
+
+CREATE TABLE IF NOT EXISTS med_durezas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    modelo_id INTEGER REFERENCES modelos(id) ON DELETE CASCADE,
+    fecha TEXT NOT NULL,
+    inspector TEXT,
+    equipo_med TEXT,
+    escala TEXT,
+    nro_acta TEXT,
+    resultado TEXT,
+    observaciones TEXT,
+    e11 REAL, e12 REAL, e13 REAL, e14 REAL,
+    e21 REAL, e22 REAL, e23 REAL, e24 REAL,
+    c11 REAL, c12 REAL, c13 REAL, c14 REAL,
+    c21 REAL, c22 REAL, c23 REAL, c24 REAL
+);
+
+CREATE TABLE IF NOT EXISTS actas_verificacion (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    modelo_id INTEGER REFERENCES modelos(id) ON DELETE CASCADE,
+    fecha TEXT NOT NULL,
+    nro_acta TEXT,
+    inspector TEXT,
+    nro_matricula TEXT,
+    marco TEXT,
+    resultado TEXT,
+    observaciones TEXT,
+    ref_inspeccion TEXT,
+    ref_prueba_h TEXT,
+    ref_prueba_n TEXT,
+    ref_espesores TEXT,
+    ref_dureza TEXT,
+    ref_valvula TEXT
+);
+
 CREATE TABLE IF NOT EXISTS materiales_astm (
     designacion TEXT PRIMARY KEY,
     aplicacion TEXT,
