@@ -82,6 +82,8 @@ recipientes_presion/
 | `fluidos` | Fluid properties catalog — 21 pre-seeded industrial fluids (M, k, Z, SGG, SGL, T_ebul, T_inf, densidad); editable via Herramientas → Catálogo de Fluidos |
 | `vsv_catalogo` | Valve model catalog — marca/modelo/tipo + service range + materials; populated by migration (33 rows); editable via Herramientas → Catálogo de Válvulas |
 | `vsv_orificos` | Orifice sizing data — marca, orifice letter, diameter (mm), Kd; populated by migration (70 rows); editable via Herramientas → Catálogo de Válvulas → tab Orificios |
+| `bulones_catalogo` | Bolt catalog — norma, denominacion, dia_nom, dia_core, hilos_pulg, root_area (mm²); 38 pre-seeded rows (21 metric ISO 898 + 17 ASTM A193 B7 UNC); editable via Herramientas → Catálogo de Bulones |
+| `juntas_catalogo` | Gasket catalog — tipo, esp_jta (mm), factor_m, yo (MPa), columna (I/II); 23 pre-seeded rows from ASME VIII Table 2-5.1; editable via Herramientas → Catálogo de Juntas |
 
 ### Reports implemented
 
@@ -185,13 +187,14 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | `4bb28cd` | Add valve discharge capacity report (`acta_descarga_vsv`) — vessel + valve data, API 526 orifice lookup, discharge capacity, calibration, professional signature |
 | `d89e840` | Add flange calculations — ASME VIII App. 2 (`Brida` model, `bridas` table, `BridaForm` with 6-tab edit dialog, Bridas section in Memoria de Cálculo) |
 | `e7fddb9` | Update CLAUDE.md: add Brida model, flange calc engine section, git history |
+| `c795842` | Add bolt and gasket catalogs (`bulones_catalogo` + `juntas_catalogo`) — seed data, models, editor/picker forms, "Buscar en catálogo" buttons in BridaForm, Herramientas menu items |
 
 ---
 
 ## What remains (vs VB6 original)
 
 ### Low priority / separate project
-- **Fastener & gasket data** (`clsBulon`, `clsJunta`) — bolt/gasket catalogs with standard sizes and seating stresses
+- ~~**Fastener & gasket data** (`clsBulon`, `clsJunta`)~~ — implemented (`bulones_catalogo` + `juntas_catalogo`)
 
 ---
 
