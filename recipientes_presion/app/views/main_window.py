@@ -35,6 +35,7 @@ from app.reports.decl_opds import imprimir_decl_opds
 from app.reports.decl_ci import imprimir_decl_ci
 from app.views.configuracion_form import ConfiguracionForm
 from app.views.fluido_form import FluidoForm
+from app.views.vsv_catalogo_form import VsvCatalogoForm
 
 
 class MainWindow(QMainWindow):
@@ -99,6 +100,7 @@ class MainWindow(QMainWindow):
         herramientas = mb.addMenu("&Herramientas")
         herramientas.addAction(self._action("&Configuración…", self._abrir_configuracion))
         herramientas.addAction(self._action("Catálogo de &Fluidos…", self._abrir_fluidos))
+        herramientas.addAction(self._action("Catálogo de &Válvulas…", self._abrir_vsv_catalogo))
 
     @staticmethod
     def _action(text: str, slot) -> QAction:
@@ -417,3 +419,6 @@ class MainWindow(QMainWindow):
 
     def _abrir_fluidos(self):
         FluidoForm(parent=self).exec()
+
+    def _abrir_vsv_catalogo(self):
+        VsvCatalogoForm(parent=self).exec()

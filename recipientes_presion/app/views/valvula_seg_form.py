@@ -1,7 +1,7 @@
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QFormLayout,
+    QDialog, QVBoxLayout, QHBoxLayout, QFormLayout,
     QLineEdit, QDoubleSpinBox, QSpinBox,
-    QDialogButtonBox, QGroupBox, QMessageBox,
+    QDialogButtonBox, QGroupBox, QMessageBox, QPushButton,
 )
 
 from app.models.modelo import obtener_modelo
@@ -32,8 +32,15 @@ class ValvulaSegForm(QDialog):
         self.sp_cant.setRange(1, 20)
         fi.addRow("Cantidad:", self.sp_cant)
 
+        # Marca + Modelo with catalog picker button
+        marca_row = QHBoxLayout()
         self.ed_marca = QLineEdit()
-        fi.addRow("Marca:", self.ed_marca)
+        marca_row.addWidget(self.ed_marca)
+        btn_catalogo = QPushButton("Buscar en catálogo…")
+        btn_catalogo.setFixedWidth(160)
+        btn_catalogo.clicked.connect(self._buscar_catalogo)
+        marca_row.addWidget(btn_catalogo)
+        fi.addRow("Marca:", marca_row)
 
         self.ed_modelo = QLineEdit()
         fi.addRow("Modelo:", self.ed_modelo)
@@ -109,6 +116,15 @@ class ValvulaSegForm(QDialog):
         self.ed_fecha_cal.setText(v.fecha_calibracion)
         self.ed_prox_cal.setText(v.prox_calibracion)
         self.ed_nro_cert.setText(v.nro_cert_calib)
+
+    def _buscar_catalogo(self):
+        from app.views.vsv_catalogo_form import VsvCatalogoPicker
+        picker = VsvCatalogoPicker(parent=self)
+        if picker.exec():
+            vsv = picker.selected()
+            if vsv:
+                self.ed_marca.setText(vsv.marca)
+                self.ed_modelo.setText(vsv.modelo)
 
     def _save(self):
         v = self._vsv
