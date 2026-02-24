@@ -26,10 +26,11 @@ from PySide6.QtGui import QFont
 from app.models.modelo import obtener_modelo
 from app.models.valvula_seg import obtener_valvula_seg
 from app.models.valvula_sizing import (
-    FLUIDS_GAS, API526_ORIFICES,
+    API526_ORIFICES,
     size_gas, size_steam, size_liquid,
     calc_C_factor,
 )
+from app.models.fluido import listar_fluidos, Fluido
 
 
 # ── helpers ─────────────────────────────────────────────────────────────────
@@ -137,14 +138,22 @@ class _ResultPanel(QGroupBox):
 class _GasTab(QWidget):
     def __init__(self):
         super().__init__()
+        # Load fluids from DB; fall back to empty list if DB not yet initialised
+        try:
+            self._fluidos: list[Fluido] = listar_fluidos()
+        except Exception:
+            self._fluidos = []
+
         layout = QVBoxLayout(self)
 
         form = QFormLayout()
         form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
 
         self.cb_fluid = QComboBox()
-        self.cb_fluid.addItems(list(FLUIDS_GAS.keys()))
-        self.cb_fluid.currentTextChanged.connect(self._on_fluid_changed)
+        for f in self._fluidos:
+            self.cb_fluid.addItem(f.nombre, userData=f.id)
+        self.cb_fluid.addItem("(Otro — manual)", userData=None)
+        self.cb_fluid.currentIndexChanged.connect(self._on_fluid_changed)
         form.addRow("Fluido:", self.cb_fluid)
 
         self.sp_M = _dspin(0.1, 500.0, 3, "kg/kmol", 28.97)
@@ -165,19 +174,29 @@ class _GasTab(QWidget):
         layout.addLayout(form)
         layout.addStretch()
 
-        self._on_fluid_changed(self.cb_fluid.currentText())
+        self._on_fluid_changed(self.cb_fluid.currentIndex())
 
-    def _on_fluid_changed(self, name: str):
-        props = FLUIDS_GAS.get(name, {})
-        M = props.get("M")
-        k = props.get("k")
-        manual = M is None
+    def _on_fluid_changed(self, index: int):
+        fid = self.cb_fluid.itemData(index)
+        fluido = next((f for f in self._fluidos if f.id == fid), None)
+        manual = fluido is None or fluido.M is None
         self.sp_M.setEnabled(manual)
         self.sp_k.setEnabled(manual)
-        if M:
-            self.sp_M.setValue(M)
-        if k:
-            self.sp_k.setValue(k)
+        self.sp_Z.setEnabled(manual)
+        if fluido is not None:
+            if fluido.M is not None:
+                self.sp_M.setValue(fluido.M)
+            if fluido.k is not None:
+                self.sp_k.setValue(fluido.k)
+            self.sp_Z.setValue(fluido.Z)
+
+    def select_fluid_by_name(self, name: str) -> None:
+        """Try to select the combo entry whose name contains `name` (case-insensitive)."""
+        name_lower = name.lower()
+        for i in range(self.cb_fluid.count()):
+            if name_lower in self.cb_fluid.itemText(i).lower():
+                self.cb_fluid.setCurrentIndex(i)
+                return
 
     def values(self) -> dict:
         return {
@@ -376,7 +395,9 @@ class ValvulaSizingForm(QDialog):
             elif any(x in fluido_lower for x in ["aceite", "oil", "hidraul"]):
                 self._tabs.setCurrentIndex(2)  # Liquid
                 self._tab_liq.sp_G.setValue(0.87)
-                self._tab_liq.sp_Kd.setValue(0.65) if hasattr(self._tab_liq, "sp_Kd") else None
+            else:
+                # Try to match vessel fluid name in the gas catalog combo
+                self._tab_gas.select_fluid_by_name(self._modelo.fluido)
 
     # ------------------------------------------------------------------
     def _service(self) -> str:

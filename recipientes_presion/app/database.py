@@ -277,6 +277,19 @@ CREATE TABLE IF NOT EXISTS vsv_orificos (
     kd REAL
 );
 
+CREATE TABLE IF NOT EXISTS fluidos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL UNIQUE,
+    M REAL,
+    k REAL,
+    Z REAL DEFAULT 1.0,
+    sgg REAL,
+    sgl REAL,
+    punto_inf REAL,
+    punto_ebul REAL,
+    densidad REAL
+);
+
 CREATE TABLE IF NOT EXISTS materiales_astm (
     designacion TEXT PRIMARY KEY,
     aplicacion TEXT,
@@ -308,6 +321,33 @@ ASTM_SEED = [
      138, 131, 124, 118, 114, 110, 107, 103, 101,  99,  97,  96,  94,  91,  86,  79, None),
     ("SA-240-316","Chapa acero inoxidable austenítico con Mo",
      138, 131, 124, 120, 117, 115, 113, 111, 109, 108, 106, 104, 101,  96,  88,  74, None),
+]
+
+
+# Fluid properties: (nombre, M kg/kmol, k Cp/Cv, Z, SGG vs aire, SGL vs agua,
+#                    punto_inf °C, punto_ebul °C, densidad kg/m³)
+FLUIDOS_SEED = [
+    ("Aire",               28.97, 1.40, 1.000, 1.000, None,  None,  -194.0, 1.293),
+    ("Nitrógeno (N₂)",     28.01, 1.40, 1.000, 0.967, None,  None,  -196.0, 1.251),
+    ("Oxígeno (O₂)",       32.00, 1.40, 1.000, 1.105, None,  None,  -183.0, 1.429),
+    ("CO₂",                44.01, 1.28, 0.994, 1.519, None,  None,   -78.5, 1.977),
+    ("Metano (CH₄)",       16.04, 1.32, 1.000, 0.554, None,  None,  -161.0, 0.717),
+    ("Etano (C₂H₆)",       30.07, 1.22, 1.000, 1.038, None,  None,   -89.0, 1.356),
+    ("Propano (C₃H₈)",     44.10, 1.13, 1.000, 1.522, 0.510, -104.0, -42.0, 2.009),
+    ("Butano (C₄H₁₀)",     58.12, 1.10, 1.000, 2.007, 0.580,  -60.0,  -0.5, 2.703),
+    ("GLP (típico)",       51.00, 1.11, 1.000, 1.760, 0.540,  -74.0, -20.0, 2.310),
+    ("Gas natural (típico)",17.00,1.31, 0.970, 0.587, None,  None,  -162.0, 0.770),
+    ("Hidrógeno (H₂)",      2.02, 1.41, 1.000, 0.070, None,  None,  -253.0, 0.090),
+    ("Amoniaco (NH₃)",     17.03, 1.31, 1.000, 0.587, 0.682, None,   -33.4, 0.771),
+    ("Cloro (Cl₂)",        70.91, 1.36, 1.000, 2.448, 1.560, None,   -34.0, 3.214),
+    ("Etileno (C₂H₄)",     28.05, 1.24, 1.000, 0.968, None,  None,  -104.0, 1.263),
+    ("Acetileno (C₂H₂)",   26.04, 1.23, 1.000, 0.898, None,  None,   -84.0, 1.175),
+    ("Helio (He)",          4.00, 1.67, 1.000, 0.138, None,  None,  -269.0, 0.178),
+    ("Argón (Ar)",         39.95, 1.67, 1.000, 1.379, None,  None,  -186.0, 1.784),
+    ("Dióxido de azufre (SO₂)", 64.07, 1.29, 1.000, 2.211, 1.460, None, -10.0, 2.927),
+    ("Sulfuro de hidrógeno (H₂S)", 34.08, 1.34, 1.000, 1.176, 0.780, None, -60.0, 1.539),
+    ("Monóxido de carbono (CO)", 28.01, 1.40, 1.000, 0.967, None, None, -191.0, 1.250),
+    ("Vapor de agua",      18.02, 1.33, 1.000, 0.622, None,  None,   100.0, 0.804),
 ]
 
 
@@ -352,5 +392,14 @@ def init_db():
             "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             ASTM_SEED,
         )
+
+    cur = conn.execute("SELECT COUNT(*) FROM fluidos")
+    if cur.fetchone()[0] == 0:
+        conn.executemany(
+            "INSERT INTO fluidos (nombre, M, k, Z, sgg, sgl, punto_inf, punto_ebul, densidad) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
+            FLUIDOS_SEED,
+        )
+
     conn.commit()
     conn.close()
