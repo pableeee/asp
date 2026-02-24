@@ -79,8 +79,6 @@ recipientes_presion/
 | Table | Description |
 |---|---|
 | `materiales_astm` | Allowable stress vs temperature (MPa) — seeded from `ASTM_SEED` in `database.py` |
-| `vsv_catalogo` | Safety valve catalog — make/model/type, pressure & temp range, materials (33 rows from VB6 DB) |
-| `vsv_orificos` | Orifice sizing data — marca, orifice ID, diameter (mm), Kd (70 rows from VB6 DB) |
 | `fluidos` | Fluid properties catalog — 21 pre-seeded industrial fluids (M, k, Z, SGG, SGL, T_ebul, T_inf, densidad); editable via Herramientas → Catálogo de Fluidos |
 | `vsv_catalogo` | Valve model catalog — marca/modelo/tipo + service range + materials; populated by migration (33 rows); editable via Herramientas → Catálogo de Válvulas |
 | `vsv_orificos` | Orifice sizing data — marca, orifice letter, diameter (mm), Kd; populated by migration (70 rows); editable via Herramientas → Catálogo de Válvulas → tab Orificios |
@@ -186,6 +184,7 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | `f829e10` | Add valve catalog UI (`VsvCatalogo`/`VsvOrificio` models, `VsvCatalogoForm` tabbed editor, `VsvCatalogoPicker` with filter, "Buscar en catálogo" button in valve record form) |
 | `4bb28cd` | Add valve discharge capacity report (`acta_descarga_vsv`) — vessel + valve data, API 526 orifice lookup, discharge capacity, calibration, professional signature |
 | `d89e840` | Add flange calculations — ASME VIII App. 2 (`Brida` model, `bridas` table, `BridaForm` with 6-tab edit dialog, Bridas section in Memoria de Cálculo) |
+| `e7fddb9` | Update CLAUDE.md: add Brida model, flange calc engine section, git history |
 
 ---
 
