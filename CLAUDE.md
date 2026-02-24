@@ -70,6 +70,8 @@ recipientes_presion/
 | `SoldaduraInsp` | `soldadura_insp.py` | Weld inspection record (single per vessel) — longitudinal & circumferential weld + stress relief |
 | `valvula_sizing` | `valvula_sizing.py` | PSV sizing calculations (no DB) — API 520 gas/steam/liquid |
 | `Fluido` | `fluido.py` | Fluid catalog entry (no per-vessel FK) — M, k, Z, SGG, SGL, T_ebul, T_inf, densidad |
+| `VsvCatalogo` | `vsv_catalogo.py` | Valve model catalog entry (no per-vessel FK) — marca, modelo, tipo, rango_presion, rango_temp, material_cpo/int/res |
+| `VsvOrificio` | `vsv_catalogo.py` | Orifice sizing data per brand (no per-vessel FK) — marca, orificio, diametro, kd |
 
 ### Reference / catalog tables (no per-vessel FK)
 
@@ -79,6 +81,8 @@ recipientes_presion/
 | `vsv_catalogo` | Safety valve catalog — make/model/type, pressure & temp range, materials (33 rows from VB6 DB) |
 | `vsv_orificos` | Orifice sizing data — marca, orifice ID, diameter (mm), Kd (70 rows from VB6 DB) |
 | `fluidos` | Fluid properties catalog — 21 pre-seeded industrial fluids (M, k, Z, SGG, SGL, T_ebul, T_inf, densidad); editable via Herramientas → Catálogo de Fluidos |
+| `vsv_catalogo` | Valve model catalog — marca/modelo/tipo + service range + materials; populated by migration (33 rows); editable via Herramientas → Catálogo de Válvulas |
+| `vsv_orificos` | Orifice sizing data — marca, orifice letter, diameter (mm), Kd; populated by migration (70 rows); editable via Herramientas → Catálogo de Válvulas → tab Orificios |
 
 ### Reports implemented
 
@@ -141,7 +145,7 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | 9 | `ActasVer` | `actas_verificacion` |
 | 10 | `ValSegMod`, `ValSegNor` | `vsv_catalogo`, `vsv_orificos` |
 
-**Access tables intentionally not migrated:** `Bridas`/`Bridas1` (flange calcs — separate sub-project), `BulonesMET`/`BulonesUNC`/`MatBulon`/`Juntas` (fastener/gasket data — out of scope), `Calderas` (boilers — out of scope), `Honorarios`/`TablaHonor`/`Aranceles` (billing — out of scope), `RadSol` (weld RT records — 2 rows, superseded by `SoldaduraInsp`), `*Imp`/`PrintActas` (VB6 print-staging tables — replaced by PDF reports), `ASTM`/`IRAM` (replaced by `materiales_astm`), `Fluidos` (replaced by new `fluidos` table seeded from standard references).
+**Access tables intentionally not migrated:** `Bridas`/`Bridas1` (flange calcs — separate sub-project), `BulonesMET`/`BulonesUNC`/`MatBulon`/`Juntas` (fastener/gasket data — out of scope), `Calderas` (boilers — out of scope), `Honorarios`/`TablaHonor`/`Aranceles` (billing — out of scope), `RadSol` (weld RT records — 2 rows, superseded by `SoldaduraInsp`), `*Imp`/`PrintActas` (VB6 print-staging tables — replaced by PDF reports), `ASTM`/`IRAM` (replaced by `materiales_astm`), `Fluidos` (replaced by new `fluidos` table seeded from standard references). `ValSegMod`/`ValSegNor` were migrated to `vsv_catalogo`/`vsv_orificos` and are now editable via `VsvCatalogoForm`.
 
 ### Git history
 
@@ -158,13 +162,13 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | `41ab925` | Phase 4 — legal declarations (OPDS + CIPBA), settings dialog, empresa rubro/expediente |
 | `1da26c7` | Add weld inspection records (`SoldaduraInsp`) — model, DB table, form, main window, Memoria de Cálculo section |
 | `bbcb64b` | Add fluid catalog (`fluidos` table, `Fluido` model, `FluidoForm` editor, PSV sizing integration) |
+| `f829e10` | Add valve catalog UI (`VsvCatalogo`/`VsvOrificio` models, `VsvCatalogoForm` tabbed editor, `VsvCatalogoPicker` with filter, "Buscar en catálogo" button in valve record form) |
 
 ---
 
 ## What remains (vs VB6 original)
 
 ### Not yet implemented
-- **Valve catalog UI** (`frmValSegMod`) — `vsv_catalogo` / `vsv_orificos` data is migrated but has no browser/editor view
 - **Valve discharge capacity report** (`frmValSegDes` + `frmImpDesVS`) — no PDF report for individual valve capacity
 
 ### Low priority / separate project
