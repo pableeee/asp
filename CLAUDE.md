@@ -72,6 +72,7 @@ recipientes_presion/
 | `Fluido` | `fluido.py` | Fluid catalog entry (no per-vessel FK) — M, k, Z, SGG, SGL, T_ebul, T_inf, densidad |
 | `VsvCatalogo` | `vsv_catalogo.py` | Valve model catalog entry (no per-vessel FK) — marca, modelo, tipo, rango_presion, rango_temp, material_cpo/int/res |
 | `VsvOrificio` | `vsv_catalogo.py` | Orifice sizing data per brand (no per-vessel FK) — marca, orificio, diametro, kd |
+| `Brida` | `brida.py` | Flange calculation per vessel (multi) — ASME VIII App. 2, all inputs + computed results stored |
 
 ### Reference / catalog tables (no per-vessel FK)
 
@@ -104,7 +105,24 @@ recipientes_presion/
 
 > **Soldaduras in reports:** `memoria_calculo` includes a conditional Soldaduras section (only when at least one field is non-empty) showing a 3-column table (campo / longitudinal / circunferencial) plus stress-relief rows and optional notas.
 
+> **Bridas in reports:** `memoria_calculo` includes a conditional Bridas section (only when at least one flange exists) showing all input geometry, material stresses, bolt loads, moments, hub factors, and per-stress check (SH ≤ 1.5·Sf, SR/ST ≤ Sf) for each flange, plus tc, cf, tc+cf, and tnom.
+
 > **Legal declarations:** Both OPDS and CIPBA declarations select vessels by company (not by individual vessel). `decl_opds` assigns per-vessel OPDS tariff codes (1.2 / 1.4.1 / 1.4.2 / 1.5.1 / 1.5.2) based on service type and volume. `decl_ci` computes CIPBA honorarios using `TablaHonor` `K1 + K2·(P×V)^Exp` per task (f.2–f.11) with grouping coefficient `1.12 / N^0.125`. Both use professional/firm data from `Configuracion`.
+
+### Flange Calculations (brida.py)
+
+All SI units (mm, MPa, N, N·mm). Three flange types: LOOSE, INTEGRAL, OPTIONAL.
+
+- **Sketch → LOI mapping:** sketches 1/1a/2/2a/3/3a/4/4a/Rev-Loos → LOOSE; 5/6/6a/6b/7/Rev-Int → INTEGRAL; 8/8a/9/9a/10/10a/11 → OPTIONAL
+- **Dimensionless factors:** T(K), Y(K), Z(K), U(K) — logarithmic functions of K=A/B
+- **C36 polynomial:** `_c36_poly()` — 37 C-coefficients + 6 E-coefficients for F (FL) and V (VL) factors (INTEGRAL/OPTIONAL)
+- **f, e, d, L factors:** derived from C36; special case go=g1 for INTEGRAL gives f=1, FL=0.90892, VL=0.550103
+- **Bolt loads:** `calc_Wm1()`, `calc_Wm2()`, Am1=Wm1/Sbd, Am2=Wm2/Sba
+- **Moments:** `calc_Mo1()` (operating, lever arms from LOI/tipo), `calc_Mo2()` (gasket seating); mo = max(Mo1, Mo2)
+- **Thickness:** LOOSE: `tc = √(Y·mo/(Sf·B))`; INTEGRAL/OPTIONAL: iterate tc by 0.001 mm until SH < 1.5·Sf, SR < Sf, ST < Sf
+- **Stresses:** SH = f·mo/(L·g1²·B); SR = (1.33·tc·e+1)·mo/(L·tc²·B); ST = |Y·mo/(tc²·B) − Z·SR|
+- **Effective gasket width:** b = bo if bo ≤ 6.3 mm, else b = 2.53·√bo (ASME App.2 Fig. 2-4)
+- `calcular_brida(br)` writes all results back to the `Brida` dataclass in-place
 
 ### PSV Sizing (valvula_sizing.py)
 
@@ -148,7 +166,7 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | 9 | `ActasVer` | `actas_verificacion` |
 | 10 | `ValSegMod`, `ValSegNor` | `vsv_catalogo`, `vsv_orificos` |
 
-**Access tables intentionally not migrated:** `Bridas`/`Bridas1` (flange calcs — separate sub-project), `BulonesMET`/`BulonesUNC`/`MatBulon`/`Juntas` (fastener/gasket data — out of scope), `Calderas` (boilers — out of scope), `Honorarios`/`TablaHonor`/`Aranceles` (billing — out of scope), `RadSol` (weld RT records — 2 rows, superseded by `SoldaduraInsp`), `*Imp`/`PrintActas` (VB6 print-staging tables — replaced by PDF reports), `ASTM`/`IRAM` (replaced by `materiales_astm`), `Fluidos` (replaced by new `fluidos` table seeded from standard references). `ValSegMod`/`ValSegNor` were migrated to `vsv_catalogo`/`vsv_orificos` and are now editable via `VsvCatalogoForm`.
+**Access tables intentionally not migrated:** `Bridas`/`Bridas1` (flange calcs — superseded by new `bridas` table), `BulonesMET`/`BulonesUNC`/`MatBulon`/`Juntas` (fastener/gasket data — out of scope), `Calderas` (boilers — out of scope), `Honorarios`/`TablaHonor`/`Aranceles` (billing — out of scope), `RadSol` (weld RT records — 2 rows, superseded by `SoldaduraInsp`), `*Imp`/`PrintActas` (VB6 print-staging tables — replaced by PDF reports), `ASTM`/`IRAM` (replaced by `materiales_astm`), `Fluidos` (replaced by new `fluidos` table seeded from standard references). `ValSegMod`/`ValSegNor` were migrated to `vsv_catalogo`/`vsv_orificos` and are now editable via `VsvCatalogoForm`.
 
 ### Git history
 
@@ -167,14 +185,14 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | `bbcb64b` | Add fluid catalog (`fluidos` table, `Fluido` model, `FluidoForm` editor, PSV sizing integration) |
 | `f829e10` | Add valve catalog UI (`VsvCatalogo`/`VsvOrificio` models, `VsvCatalogoForm` tabbed editor, `VsvCatalogoPicker` with filter, "Buscar en catálogo" button in valve record form) |
 | `4bb28cd` | Add valve discharge capacity report (`acta_descarga_vsv`) — vessel + valve data, API 526 orifice lookup, discharge capacity, calibration, professional signature |
+| `d89e840` | Add flange calculations — ASME VIII App. 2 (`Brida` model, `bridas` table, `BridaForm` with 6-tab edit dialog, Bridas section in Memoria de Cálculo) |
 
 ---
 
 ## What remains (vs VB6 original)
 
 ### Low priority / separate project
-- **Fastener & gasket data** (`clsBulon`, `clsJunta`)
-- **Flange calculations** (`Bridas.vbp`) — entire separate VB6 sub-project; ASME flange sizing
+- **Fastener & gasket data** (`clsBulon`, `clsJunta`) — bolt/gasket catalogs with standard sizes and seating stresses
 
 ---
 
