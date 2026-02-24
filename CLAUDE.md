@@ -96,8 +96,11 @@ recipientes_presion/
 | Acta de Verificación | `acta_verificacion.imprimir_acta_verificacion` |
 | Declaración Jurada OPDS | `decl_opds.imprimir_decl_opds` |
 | Declaración Jurada CIPBA | `decl_ci.imprimir_decl_ci` |
+| Acta de Capacidad de Descarga VSV | `acta_descarga_vsv.imprimir_acta_descarga_vsv` |
 
 > **Placa Tubular in reports:** `memoria_calculo` includes a full Placa Tubular section (formula, all fields) when one exists. `acta_espesores` shows `espesor_calc / espesor_nom` as a reference row in the vessel data block.
+
+> **Acta Descarga VSV:** `acta_descarga_vsv` shows vessel data, valve identification (marca/modelo/nro_serie/orificio/fluido), operating pressures (apertura/reposición) with ⚠ if set pressure exceeds PMAD, API 526 orifice area + equivalent diameter lookup, stored discharge capacity (kg/h), calibration data (omitted when blank), and professional signature from `Configuracion`.
 
 > **Soldaduras in reports:** `memoria_calculo` includes a conditional Soldaduras section (only when at least one field is non-empty) showing a 3-column table (campo / longitudinal / circunferencial) plus stress-relief rows and optional notas.
 
@@ -163,13 +166,11 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | `1da26c7` | Add weld inspection records (`SoldaduraInsp`) — model, DB table, form, main window, Memoria de Cálculo section |
 | `bbcb64b` | Add fluid catalog (`fluidos` table, `Fluido` model, `FluidoForm` editor, PSV sizing integration) |
 | `f829e10` | Add valve catalog UI (`VsvCatalogo`/`VsvOrificio` models, `VsvCatalogoForm` tabbed editor, `VsvCatalogoPicker` with filter, "Buscar en catálogo" button in valve record form) |
+| `4bb28cd` | Add valve discharge capacity report (`acta_descarga_vsv`) — vessel + valve data, API 526 orifice lookup, discharge capacity, calibration, professional signature |
 
 ---
 
 ## What remains (vs VB6 original)
-
-### Not yet implemented
-- **Valve discharge capacity report** (`frmValSegDes` + `frmImpDesVS`) — no PDF report for individual valve capacity
 
 ### Low priority / separate project
 - **Fastener & gasket data** (`clsBulon`, `clsJunta`)
