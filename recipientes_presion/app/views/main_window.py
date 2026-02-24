@@ -35,6 +35,7 @@ from app.reports.acta_verificacion import imprimir_acta_verificacion
 from app.reports.decl_opds import imprimir_decl_opds
 from app.reports.decl_ci import imprimir_decl_ci
 from app.reports.acta_descarga_vsv import imprimir_acta_descarga_vsv
+from app.reports.acta_calib_vsv import imprimir_acta_calib_vsv
 from app.views.configuracion_form import ConfiguracionForm
 from app.views.fluido_form import FluidoForm
 from app.views.vsv_catalogo_form import VsvCatalogoForm
@@ -99,6 +100,7 @@ class MainWindow(QMainWindow):
         reportes.addSeparator()
         reportes.addAction(self._action("Acta de &Verificación (PDF)", self._imprimir_acta_ver))
         reportes.addAction(self._action("Capacidad de Descarga &VSV (PDF)", self._imprimir_descarga_vsv))
+        reportes.addAction(self._action("Acta de &Calibración VSV (PDF)", self._imprimir_calib_vsv))
         reportes.addSeparator()
         reportes.addAction(self._action("Declaración Jurada &OPDS (PDF)", self._imprimir_decl_opds))
         reportes.addAction(self._action("Declaración Jurada &CIPBA (PDF)", self._imprimir_decl_ci))
@@ -214,6 +216,7 @@ class MainWindow(QMainWindow):
             ("Acta Medición Dureza (PDF)",        self._imprimir_acta_dur),
             ("Acta de Verificación (PDF)",        self._imprimir_acta_ver),
             ("Capacidad de Descarga VSV (PDF)",   self._imprimir_descarga_vsv),
+            ("Acta de Calibración VSV (PDF)",     self._imprimir_calib_vsv),
             ("Decl. Jurada OPDS (PDF)",           self._imprimir_decl_opds),
             ("Decl. Jurada CIPBA (PDF)",          self._imprimir_decl_ci),
         ]:
@@ -427,6 +430,11 @@ class MainWindow(QMainWindow):
         if not self._require_modelo():
             return
         imprimir_acta_descarga_vsv(self._modelo_id, parent=self)
+
+    def _imprimir_calib_vsv(self):
+        if not self._require_modelo():
+            return
+        imprimir_acta_calib_vsv(self._modelo_id, parent=self)
 
     def _imprimir_decl_opds(self):
         imprimir_decl_opds(parent=self)

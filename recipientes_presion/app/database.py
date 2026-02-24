@@ -563,6 +563,22 @@ def init_db():
     _add_column(conn, "empresas", "expediente", "TEXT")
     _add_column(conn, "empresas", "rubro",      "TEXT")
 
+    # Extend valvulas_seg with calibration detail fields
+    _add_column(conn, "valvulas_seg", "nro_acta",        "TEXT")
+    _add_column(conn, "valvulas_seg", "nro_acta_ver",    "TEXT")
+    _add_column(conn, "valvulas_seg", "presion_timbre",  "REAL")
+    _add_column(conn, "valvulas_seg", "fluido_cal",      "TEXT")
+    _add_column(conn, "valvulas_seg", "norma_cal",       "TEXT")
+    _add_column(conn, "valvulas_seg", "manometro",       "TEXT")
+    _add_column(conn, "valvulas_seg", "rango_mano",      "TEXT")
+    _add_column(conn, "valvulas_seg", "taller",          "TEXT")
+    _add_column(conn, "valvulas_seg", "otras_rep",       "TEXT")
+    _add_column(conn, "valvulas_seg", "limpieza",        "INTEGER DEFAULT 0")
+    _add_column(conn, "valvulas_seg", "reem_obturador",  "INTEGER DEFAULT 0")
+    _add_column(conn, "valvulas_seg", "reem_resorte",    "INTEGER DEFAULT 0")
+    _add_column(conn, "valvulas_seg", "mec_asiento",     "INTEGER DEFAULT 0")
+    _add_column(conn, "valvulas_seg", "mec_obturador",   "INTEGER DEFAULT 0")
+
     cur = conn.execute("SELECT COUNT(*) FROM materiales_astm")
     if cur.fetchone()[0] == 0:
         conn.executemany(
