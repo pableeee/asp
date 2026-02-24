@@ -63,7 +63,7 @@ recipientes_presion/
 | `Inspeccion` | `inspeccion.py` | Inspection record (multi) |
 | `PruebaH` | `prueba_h.py` | Hydrostatic test (multi) |
 | `PruebaN` | `prueba_n.py` | Pneumatic test (multi) |
-| `ValvulaSeg` | `valvula_seg.py` | Safety valve record (single per vessel) |
+| `ValvulaSeg` | `valvula_seg.py` | Safety valve record (single per vessel) — identification, operating pressures, discharge capacity, calibration detail (date, timbre pressure, test fluid, standard, manometer + range, workshop), 5 repair flags (limpieza, reem_obturador, reem_resorte, mec_asiento, mec_obturador) |
 | `MedicionEsp` | `medicion_esp.py` | Ultrasonic thickness measurements (multi) — 4×4 shell + 2×6 head grid |
 | `MedicionDur` | `medicion_dur.py` | Hardness measurements (multi) — 2×4 shell + 2×4 head grid |
 | `ActaVer` | `acta_ver.py` | Verification certificate (multi) |
@@ -105,6 +105,8 @@ recipientes_presion/
 > **Acta Descarga VSV:** `acta_descarga_vsv` shows vessel data, valve identification (marca/modelo/nro_serie/orificio/fluido), operating pressures (apertura/reposición) with ⚠ if set pressure exceeds PMAD, API 526 orifice area + equivalent diameter lookup, stored discharge capacity (kg/h), calibration data (omitted when blank), and professional signature from `Configuracion`.
 
 > **Soldaduras in reports:** `memoria_calculo` includes a conditional Soldaduras section (only when at least one field is non-empty) showing a 3-column table (campo / longitudinal / circunferencial) plus stress-relief rows and optional notas.
+
+> **Acta Calibración VSV:** `acta_calib_vsv` shows vessel ID + PMAD, valve identification, full calibration data (date, timbre pressure, test fluid, standard, manometer + range, workshop/lab), repair table with SÍ/No rows for each of the 5 repair types plus free-text other repairs, and professional signature. Nº Acta de Calibración appears in the report title.
 
 > **Bridas in reports:** `memoria_calculo` includes a conditional Bridas section (only when at least one flange exists) showing all input geometry, material stresses, bolt loads, moments, hub factors, and per-stress check (SH ≤ 1.5·Sf, SR/ST ≤ Sf) for each flange, plus tc, cf, tc+cf, and tnom.
 
@@ -190,6 +192,7 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | `e7fddb9` | Update CLAUDE.md: add Brida model, flange calc engine section, git history |
 | `c795842` | Add bolt and gasket catalogs (`bulones_catalogo` + `juntas_catalogo`) — seed data, models, editor/picker forms, "Buscar en catálogo" buttons in BridaForm, Herramientas menu items |
 | `551f11a` | Add VSV calibration certificate — 14 new fields on `valvulas_seg`, extended form (calibration detail + repair checkboxes), `acta_calib_vsv` PDF report, main window menu item |
+| `ea1e171` | Update CLAUDE.md: add calibration report, mark rewrite feature-complete |
 
 ---
 
@@ -197,9 +200,10 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 
 The Python rewrite is **feature-complete** for the core auditing workflow — all ASME calculations, inspection records, tests, PDF reports (including VSV discharge capacity and calibration), legal declarations, and catalogs are implemented.
 
-### Low priority / separate project
-- ~~**Fastener & gasket data** (`clsBulon`, `clsJunta`)~~ — implemented (`bulones_catalogo` + `juntas_catalogo`)
-- ~~**VSV calibration certificate**~~ — implemented (`acta_calib_vsv`)
+The following VB6 components are intentionally out of scope and will not be implemented:
+- **Calderas** (boilers) — separate sub-project, irrelevant to unfired vessels
+- **Honorarios / Aranceles** (billing) — out of scope
+- **User / Equipment admin** — out of scope
 
 ---
 
