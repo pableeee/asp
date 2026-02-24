@@ -98,6 +98,7 @@ recipientes_presion/
 | Declaración Jurada OPDS | `decl_opds.imprimir_decl_opds` |
 | Declaración Jurada CIPBA | `decl_ci.imprimir_decl_ci` |
 | Acta de Capacidad de Descarga VSV | `acta_descarga_vsv.imprimir_acta_descarga_vsv` |
+| Acta de Calibración VSV | `acta_calib_vsv.imprimir_acta_calib_vsv` |
 
 > **Placa Tubular in reports:** `memoria_calculo` includes a full Placa Tubular section (formula, all fields) when one exists. `acta_espesores` shows `espesor_calc / espesor_nom` as a reference row in the vessel data block.
 
@@ -188,13 +189,17 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | `d89e840` | Add flange calculations — ASME VIII App. 2 (`Brida` model, `bridas` table, `BridaForm` with 6-tab edit dialog, Bridas section in Memoria de Cálculo) |
 | `e7fddb9` | Update CLAUDE.md: add Brida model, flange calc engine section, git history |
 | `c795842` | Add bolt and gasket catalogs (`bulones_catalogo` + `juntas_catalogo`) — seed data, models, editor/picker forms, "Buscar en catálogo" buttons in BridaForm, Herramientas menu items |
+| `551f11a` | Add VSV calibration certificate — 14 new fields on `valvulas_seg`, extended form (calibration detail + repair checkboxes), `acta_calib_vsv` PDF report, main window menu item |
 
 ---
 
 ## What remains (vs VB6 original)
 
+The Python rewrite is **feature-complete** for the core auditing workflow — all ASME calculations, inspection records, tests, PDF reports (including VSV discharge capacity and calibration), legal declarations, and catalogs are implemented.
+
 ### Low priority / separate project
 - ~~**Fastener & gasket data** (`clsBulon`, `clsJunta`)~~ — implemented (`bulones_catalogo` + `juntas_catalogo`)
+- ~~**VSV calibration certificate**~~ — implemented (`acta_calib_vsv`)
 
 ---
 
