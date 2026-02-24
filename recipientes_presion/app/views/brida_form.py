@@ -18,6 +18,10 @@ from app.models.brida import (
     Brida, calcular_brida, listar_bridas, obtener_brida,
     sketch_to_loi, ALL_SKETCHES,
 )
+from app.models.bulon_catalogo import BulonCatalogo
+from app.models.junta_catalogo import JuntaCatalogo
+from app.views.bulon_catalogo_form import BulonCatalogoPicker
+from app.views.junta_catalogo_form import JuntaCatalogoPicker
 
 
 # ── Common gasket factors (ASME VIII App. 2, Table 2-5.1) ────────────────────
@@ -263,6 +267,11 @@ class _BridaEditDialog(QDialog):
         w  = QWidget()
         fl = QFormLayout(w)
 
+        # Catalog picker button
+        btn_junta_cat = QPushButton("Buscar en catálogo de juntas…")
+        btn_junta_cat.clicked.connect(self._buscar_junta_catalogo)
+        fl.addRow("", btn_junta_cat)
+
         self.cb_preset = QComboBox()
         self.cb_preset.addItem("— elegir preset —")
         for gp in GASKET_PRESETS:
@@ -308,6 +317,11 @@ class _BridaEditDialog(QDialog):
     def _tab_bulones(self) -> QWidget:
         w  = QWidget()
         fl = QFormLayout(w)
+
+        # Catalog picker button
+        btn_bulon_cat = QPushButton("Buscar en catálogo de bulones…")
+        btn_bulon_cat.clicked.connect(self._buscar_bulon_catalogo)
+        fl.addRow("", btn_bulon_cat)
 
         self.ed_norma = QLineEdit()
         fl.addRow("Norma bulon:", self.ed_norma)
@@ -453,6 +467,26 @@ class _BridaEditDialog(QDialog):
         self.sp_m.setValue(m)
         self.sp_yo.setValue(yo)
         self.ed_columna.setText(col)
+
+    def _buscar_junta_catalogo(self):
+        picker = JuntaCatalogoPicker(parent=self)
+        if picker.exec():
+            j = picker.selected()
+            if j:
+                self.ed_jta_mat.setText(j.tipo)
+                self.sp_m.setValue(j.factor_m)
+                self.sp_yo.setValue(j.yo)
+                self.ed_columna.setText(j.columna)
+                self.cb_preset.setCurrentIndex(0)   # clear preset combo
+
+    def _buscar_bulon_catalogo(self):
+        picker = BulonCatalogoPicker(parent=self)
+        if picker.exec():
+            b = picker.selected()
+            if b:
+                self.ed_norma.setText(b.norma)
+                self.ed_medida.setText(b.denominacion)
+                self.sp_Abu.setValue(b.root_area)
 
     def _calcular(self):
         self._collect()

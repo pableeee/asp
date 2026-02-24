@@ -38,6 +38,8 @@ from app.reports.acta_descarga_vsv import imprimir_acta_descarga_vsv
 from app.views.configuracion_form import ConfiguracionForm
 from app.views.fluido_form import FluidoForm
 from app.views.vsv_catalogo_form import VsvCatalogoForm
+from app.views.bulon_catalogo_form import BulonCatalogoForm
+from app.views.junta_catalogo_form import JuntaCatalogoForm
 
 
 class MainWindow(QMainWindow):
@@ -105,6 +107,8 @@ class MainWindow(QMainWindow):
         herramientas.addAction(self._action("&Configuración…", self._abrir_configuracion))
         herramientas.addAction(self._action("Catálogo de &Fluidos…", self._abrir_fluidos))
         herramientas.addAction(self._action("Catálogo de &Válvulas…", self._abrir_vsv_catalogo))
+        herramientas.addAction(self._action("Catálogo de &Bulones…", self._abrir_bulon_catalogo))
+        herramientas.addAction(self._action("Catálogo de &Juntas…", self._abrir_junta_catalogo))
 
     @staticmethod
     def _action(text: str, slot) -> QAction:
@@ -438,3 +442,9 @@ class MainWindow(QMainWindow):
 
     def _abrir_vsv_catalogo(self):
         VsvCatalogoForm(parent=self).exec()
+
+    def _abrir_bulon_catalogo(self):
+        BulonCatalogoForm(parent=self).exec()
+
+    def _abrir_junta_catalogo(self):
+        JuntaCatalogoForm(parent=self).exec()

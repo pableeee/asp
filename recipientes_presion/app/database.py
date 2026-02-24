@@ -290,6 +290,25 @@ CREATE TABLE IF NOT EXISTS fluidos (
     densidad REAL
 );
 
+CREATE TABLE IF NOT EXISTS bulones_catalogo (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    norma TEXT NOT NULL,
+    denominacion TEXT NOT NULL,
+    dia_nom REAL,
+    dia_core REAL,
+    hilos_pulg REAL,
+    root_area REAL
+);
+
+CREATE TABLE IF NOT EXISTS juntas_catalogo (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tipo TEXT NOT NULL,
+    esp_jta REAL DEFAULT 0,
+    factor_m REAL,
+    yo REAL,
+    columna TEXT
+);
+
 CREATE TABLE IF NOT EXISTS bridas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     modelo_id INTEGER REFERENCES modelos(id) ON DELETE CASCADE,
@@ -428,6 +447,88 @@ FLUIDOS_SEED = [
 ]
 
 
+# Bolt catalog seed data
+# (norma, denominacion, dia_nom mm, dia_core mm, hilos_pulg*, root_area mm²)
+# *metric: pitch in mm; UNC: threads per inch
+BULONES_SEED = [
+    # ── Métrica ISO 898 / DIN 976 ─────────────────────────────────────────────
+    ("Métrica ISO",  "M8",        8.0,   6.647, 1.25,   36.6),
+    ("Métrica ISO",  "M10",      10.0,   8.376, 1.50,   58.0),
+    ("Métrica ISO",  "M12",      12.0,  10.106, 1.75,   84.3),
+    ("Métrica ISO",  "M14",      14.0,  11.835, 2.00,  115.0),
+    ("Métrica ISO",  "M16",      16.0,  13.835, 2.00,  157.0),
+    ("Métrica ISO",  "M18",      18.0,  15.294, 2.50,  192.0),
+    ("Métrica ISO",  "M20",      20.0,  17.294, 2.50,  245.0),
+    ("Métrica ISO",  "M22",      22.0,  19.294, 2.50,  303.0),
+    ("Métrica ISO",  "M24",      24.0,  20.752, 3.00,  353.0),
+    ("Métrica ISO",  "M27",      27.0,  23.752, 3.00,  459.0),
+    ("Métrica ISO",  "M30",      30.0,  26.211, 3.50,  561.0),
+    ("Métrica ISO",  "M33",      33.0,  29.211, 3.50,  694.0),
+    ("Métrica ISO",  "M36",      36.0,  31.670, 4.00,  817.0),
+    ("Métrica ISO",  "M39",      39.0,  34.670, 4.00,  976.0),
+    ("Métrica ISO",  "M42",      42.0,  37.129, 4.50, 1121.0),
+    ("Métrica ISO",  "M45",      45.0,  40.129, 4.50, 1306.0),
+    ("Métrica ISO",  "M48",      48.0,  42.587, 5.00, 1473.0),
+    ("Métrica ISO",  "M52",      52.0,  46.587, 5.00, 1758.0),
+    ("Métrica ISO",  "M56",      56.0,  50.046, 5.50, 2030.0),
+    ("Métrica ISO",  "M60",      60.0,  54.046, 5.50, 2362.0),
+    ("Métrica ISO",  "M64",      64.0,  57.505, 6.00, 2676.0),
+    # ── ASTM A193 B7 — UNC (threads/inch) ────────────────────────────────────
+    ("ASTM A193 B7", '1/2"-13',  12.70, 10.287, 13.0,  125.4),
+    ("ASTM A193 B7", '5/8"-11',  15.875,13.003, 11.0,  198.1),
+    ("ASTM A193 B7", '3/4"-10',  19.05, 15.913, 10.0,  284.1),
+    ("ASTM A193 B7", '7/8"-9',   22.225,18.722,  9.0,  394.7),
+    ("ASTM A193 B7", '1"-8',     25.40, 21.334,  8.0,  506.7),
+    ("ASTM A193 B7", '1 1/8"-7', 28.575,24.046,  7.0,  643.2),
+    ("ASTM A193 B7", '1 1/4"-7', 31.75, 27.221,  7.0,  820.0),
+    ("ASTM A193 B7", '1 3/8"-6', 34.925,29.744,  6.0,  987.1),
+    ("ASTM A193 B7", '1 1/2"-6', 38.10, 32.919,  6.0, 1194.0),
+    ("ASTM A193 B7", '1 3/4"-5', 44.45, 38.150,  5.0, 1652.0),
+    ("ASTM A193 B7", '2"-4.5',   50.80, 44.196,  4.5, 2190.0),
+    ("ASTM A193 B7", '2 1/4"-4.5',57.15,50.546,  4.5, 2838.0),
+    ("ASTM A193 B7", '2 1/2"-4', 63.50, 55.748,  4.0, 3393.0),
+    ("ASTM A193 B7", '2 3/4"-4', 69.85, 62.098,  4.0, 4219.0),
+    ("ASTM A193 B7", '3"-4',     76.20, 68.448,  4.0, 5164.0),
+    ("ASTM A193 B7", '3 1/2"-4', 88.90, 81.148,  4.0, 7340.0),
+    ("ASTM A193 B7", '4"-4',    101.60, 93.848,  4.0, 9837.0),
+]
+
+# Gasket catalog seed data — ASME VIII-1 Table 2-5.1
+# (tipo, esp_jta mm, factor_m, yo MPa, columna)
+# esp_jta=0 means thickness not applicable (ring joints, spiral wound)
+JUNTAS_SEED = [
+    # ── No metálicas ─────────────────────────────────────────────────────────
+    ("Caucho duro (dur > 75)",                  3.0,  6.50, 202.0, "I"),
+    ("Caucho blando (dur < 75)",                3.0,  1.00,   2.1, "II"),
+    ("Hoja vegetal",                            3.0,  1.75,   7.6, "II"),
+    ("Cartón asfaltado",                        3.0,  2.00,  11.0, "II"),
+    ("Fibra comprimida no metálica",            3.0,  2.00,  11.0, "II"),
+    ("Fibra comprimida no metálica",            6.0,  2.00,  11.0, "II"),
+    ("Lámina de PTFE",                          3.0,  2.00,  11.0, "II"),
+    ("Lámina de PTFE",                          6.0,  2.00,  11.0, "II"),
+    # ── Espiro-metálica ───────────────────────────────────────────────────────
+    ("Espiro-metálica, relleno PTFE",           5.0,  2.50,  20.7, "II"),
+    ("Espiro-metálica, relleno fibra",          5.0,  3.00,  69.0, "II"),
+    ("Espiro-metálica, relleno acero inox",     5.0,  3.00,  69.0, "II"),
+    # ── Metálica corrugada ────────────────────────────────────────────────────
+    ("Corrugada metálica, aluminio suave",      2.0,  2.75,  25.5, "II"),
+    ("Corrugada metálica, cobre/latón suave",   2.0,  3.00,  31.0, "II"),
+    ("Corrugada metálica, hierro/acero suave",  2.0,  3.25,  38.0, "II"),
+    ("Corrugada metálica, Monel / 4-6% Cr",    2.0,  3.50,  44.8, "II"),
+    ("Corrugada metálica, acero inoxidable",    2.0,  3.75,  52.4, "II"),
+    # ── Metálica plana ────────────────────────────────────────────────────────
+    ("Plana metálica, aluminio suave",          3.0,  4.00,  61.2, "I"),
+    ("Plana metálica, cobre/latón suave",       3.0,  4.75,  89.5, "I"),
+    ("Plana metálica, hierro/acero suave",      3.0,  5.50, 124.0, "I"),
+    ("Plana metálica, Monel / 4-6% Cr",        3.0,  6.00, 150.0, "I"),
+    ("Plana metálica, acero inoxidable",        3.0,  6.50, 179.0, "I"),
+    # ── Ring joint ───────────────────────────────────────────────────────────
+    ("Ring joint, hierro/acero suave",          0.0,  5.50, 124.0, "I"),
+    ("Ring joint, Monel / 4-6% Cr",            0.0,  6.00, 150.0, "I"),
+    ("Ring joint, acero inoxidable",            0.0,  6.50, 179.0, "I"),
+]
+
+
 def get_connection() -> sqlite3.Connection:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(DB_PATH))
@@ -468,6 +569,23 @@ def init_db():
             "INSERT INTO materiales_astm VALUES "
             "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             ASTM_SEED,
+        )
+
+    cur = conn.execute("SELECT COUNT(*) FROM bulones_catalogo")
+    if cur.fetchone()[0] == 0:
+        conn.executemany(
+            "INSERT INTO bulones_catalogo "
+            "(norma, denominacion, dia_nom, dia_core, hilos_pulg, root_area) "
+            "VALUES (?,?,?,?,?,?)",
+            BULONES_SEED,
+        )
+
+    cur = conn.execute("SELECT COUNT(*) FROM juntas_catalogo")
+    if cur.fetchone()[0] == 0:
+        conn.executemany(
+            "INSERT INTO juntas_catalogo (tipo, esp_jta, factor_m, yo, columna) "
+            "VALUES (?,?,?,?,?)",
+            JUNTAS_SEED,
         )
 
     cur = conn.execute("SELECT COUNT(*) FROM fluidos")
