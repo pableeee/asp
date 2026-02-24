@@ -21,6 +21,7 @@ from app.models.tapa import obtener_tapa, C_FACTORS
 from app.models.placa import obtener_placa, C_PLACA, TIPO_DESC
 from app.models.material import tension_admisible
 from app.models.soldadura_insp import obtener_soldadura
+from app.models.brida import listar_bridas
 
 
 # ---------------------------------------------------------------------------
@@ -391,6 +392,85 @@ def _generar_html(modelo, modelo_id: int) -> str:
             sections.append("</table>")
         if sol.notas:
             sections.append(f"<p><b>Notas:</b> {sol.notas}</p>")
+
+    # ---- Bridas (ASME VIII App. 2) ----
+    bridas = listar_bridas(modelo_id)
+    if bridas:
+        sections.append(f"<h2>{sec_num}. Bridas — ASME VIII Apéndice 2</h2>")
+        sec_num += 1
+        for br in bridas:
+            Sf = br.Sfd or 1.0
+            am = max(br.Am1, br.Am2)
+            ad = br.Nb * br.Abu if br.Nb and br.Abu else 0.0
+
+            def _stress_cls(val, lim):
+                return "res" if val < lim else "warn"
+
+            sections.append(
+                f"<h3>Brida Nº {br.nro}"
+                + (f" — {br.tipo_brida}" if br.tipo_brida else "")
+                + (f" — {br.funcion}" if br.funcion else "")
+                + "</h3>"
+            )
+            sections.append("<p class='formula'>"
+                "Cálculo según ASME VIII División 1, Apéndice 2 Obligatorio"
+                "</p>")
+            sections.append("<table>")
+            sections.append(_row("Sketch / LOI", f"{br.sketch} / {br.loi}"))
+            sections.append(_row("Presión de diseño P", f"{br.P:.3f} MPa"))
+            sections.append(_row("Temperatura", f"{br.temp} °C"))
+            sections.append(_row("Dimensiones A / B / C / G (mm)",
+                                 f"{br.A:.1f} / {br.B:.1f} / {br.C:.1f} / {br.G:.1f}"))
+            sections.append(_row("go / g1 / h (mm)",
+                                 f"{br.go:.2f} / {br.g1:.2f} / {br.h:.2f}"))
+            sections.append(_row("Material brida", br.mater_brida or "—"))
+            sections.append(_row("Tensión admisible diseño Sfd", f"{br.Sfd:.1f} MPa", "calc"))
+            sections.append(_row("Material bulón", br.mater_bulon or "—"))
+            sections.append(_row("Sba / Sbd (MPa)", f"{br.Sba:.1f} / {br.Sbd:.1f}", "calc"))
+            sections.append(_row("Junta — material", br.mater_junta or "—"))
+            sections.append(_row("Factor m / yo", f"{br.m:.2f} / {br.yo:.1f} MPa"))
+            sections.append(_row("Nb bulones × Abu",
+                                 f"{br.Nb} × {br.Abu:.2f} mm²"))
+            sections.append("</table>")
+
+            sections.append("<table>")
+            sections.append(_row("K = A/B", f"{br.A/br.B:.4f}" if br.B else "—", "calc"))
+            sections.append(_row("T  (factor dim.)", f"{br.T_factor:.4f}", "calc"))
+            sections.append(_row("Y  (factor dim.)", f"{br.Y_factor:.4f}", "calc"))
+            sections.append(_row("Z  (factor dim.)", f"{br.Z_factor:.4f}", "calc"))
+            sections.append(_row("U  (factor dim.)", f"{br.U_factor:.4f}", "calc"))
+            sections.append(_row("Wm1 — carga mín. operación", f"{br.Wm1:,.0f} N", "calc"))
+            sections.append(_row("Wm2 — carga mín. asiento junta", f"{br.Wm2:,.0f} N", "calc"))
+            sections.append(_row("Am1 = Wm1/Sbd", f"{br.Am1:.2f} mm²", "calc"))
+            sections.append(_row("Am2 = Wm2/Sba", f"{br.Am2:.2f} mm²", "calc"))
+            sections.append(_row("Am requerida", f"{am:.2f} mm²", "calc"))
+            sections.append(_row("Ad disponible (Nb × Abu)", f"{ad:.2f} mm²", "calc"))
+            sections.append(_row("Mo1 — momento operación", f"{br.Mo1:,.0f} N·mm", "calc"))
+            sections.append(_row("Mo2 — momento asiento", f"{br.Mo2:,.0f} N·mm", "calc"))
+            sections.append(_row("Mo — controlante", f"{br.mo:,.0f} N·mm", "calc"))
+            if br.loi != "LOOSE":
+                sections.append(_row("ho = √(B·go)", f"{br.ho:.4f} mm", "calc"))
+                sections.append(_row("f", f"{br.f_factor:.4f}", "calc"))
+                sections.append(_row("e = FL/ho", f"{br.e_factor:.6f}", "calc"))
+                sections.append(_row("d", f"{br.d_factor:.4f}", "calc"))
+                sections.append(_row("L", f"{br.L_factor:.4f}", "calc"))
+                sections.append(_row("SH — tensión cuello hub",
+                                     f"{br.SH:.2f} MPa  (lím 1.5·Sf = {1.5*Sf:.1f} MPa)",
+                                     _stress_cls(br.SH, 1.5*Sf)))
+                sections.append(_row("SR — tensión radial",
+                                     f"{br.SR:.2f} MPa  (lím Sf = {Sf:.1f} MPa)",
+                                     _stress_cls(br.SR, Sf)))
+            sections.append(_row("ST — tensión tangencial",
+                                 f"{br.ST:.2f} MPa  (lím Sf = {Sf:.1f} MPa)",
+                                 _stress_cls(br.ST, Sf)))
+            sections.append(_row("tc — espesor calculado",
+                                 f"<b>{br.tc:.3f} mm</b>", "res"))
+            sections.append(_row("cf — corrosión", f"{br.cf:.2f} mm"))
+            sections.append(_row("tc + cf — mínimo real",
+                                 f"{br.tc + br.cf:.3f} mm", "res"))
+            sections.append(_row("tnom — espesor adoptado",
+                                 f"{br.tnom:.2f} mm", "res"))
+            sections.append("</table>")
 
     # ---- Footer ----
     sections.append("""

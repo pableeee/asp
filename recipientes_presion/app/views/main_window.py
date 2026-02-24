@@ -15,6 +15,7 @@ from app.views.cabeza_toris_form import CabezaTorisForm
 from app.views.cabeza_esfer_form import CabezaEsferForm
 from app.views.tapa_form import TapaPlanaForm
 from app.views.placa_form import PlacaTubularForm
+from app.views.brida_form import BridaForm
 from app.views.empresa_list import EmpresaList
 from app.views.inspeccion_form import InspeccionForm
 from app.views.prueba_h_form import PruebaHForm
@@ -72,6 +73,7 @@ class MainWindow(QMainWindow):
         aparatos.addAction(self._action("Cabeza E&sférica", self._abrir_cabeza_esfer))
         aparatos.addAction(self._action("&Tapa Plana", self._abrir_tapa))
         aparatos.addAction(self._action("&Placa Tubular", self._abrir_placa))
+        aparatos.addAction(self._action("&Bridas (App.2)…", self._abrir_bridas))
 
         inspeccion = mb.addMenu("&Inspección")
         inspeccion.addAction(self._action("&Inspecciones…", self._abrir_inspecciones))
@@ -172,6 +174,7 @@ class MainWindow(QMainWindow):
             ("Cabeza Esférica / Hemisférica",    self._abrir_cabeza_esfer),
             ("Tapa Plana",                       self._abrir_tapa),
             ("Placa Tubular",                    self._abrir_placa),
+            ("Bridas (App.2)",                   self._abrir_bridas),
         ]:
             b = QPushButton(label)
             b.clicked.connect(slot)
@@ -321,6 +324,11 @@ class MainWindow(QMainWindow):
         if not self._require_modelo():
             return
         PlacaTubularForm(modelo_id=self._modelo_id, parent=self).exec()
+
+    def _abrir_bridas(self):
+        if not self._require_modelo():
+            return
+        BridaForm(modelo_id=self._modelo_id, parent=self).exec()
 
     # ------------------------------------------------------------------
     # Slots — inspection & testing
