@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if br.id else 'Nueva' }} Brida — {{ modelo.nombre }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}">{{ modelo.nombre }}</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('componentes.bridas', modelo_id=modelo.id) }}">Bridas</a></li>
+<li class="breadcrumb-item active">{{ 'Brida ' ~ br.nro if br.id else 'Nueva' }}</li>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">{{ 'Editar Brida ' ~ br.nro if br.id else 'Nueva Brida' }} — ASME VIII App. 2</h5>
+<form method="post">
+<input type="hidden" name="action" id="form_action" value="save">
+
+<div class="row g-4">
+  <div class="col-12">
+
+    {# ── Identificación ── #}
+    <div class="form-section">
+      <div class="form-section-title">Identificación</div>
+      <div class="row g-3">
+        <div class="col-md-2">
+          <label class="form-label">Nº Brida</label>
+          <input type="number" min="1" name="nro" class="form-control" value="{{ br.nro or 1 }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Tipo</label>
+          <select name="tipo_brida" class="form-select">
+            <option value="">— Seleccionar —</option>
+            {% for t in ['LOOSE','INTEGRAL','OPTIONAL'] %}
+            <option value="{{ t }}" {{ 'selected' if br.tipo_brida == t }}>{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Sketch ASME</label>
+          <select name="sketch" class="form-select">
+            <option value="">— Seleccionar —</option>
+            {% for sk in sketches %}
+            <option value="{{ sk }}" {{ 'selected' if br.sketch == sk }}>{{ sk }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Función / Descripción</label>
+          <input type="text" name="funcion" class="form-control" value="{{ br.funcion or '' }}" placeholder="ej. Tapa superior">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Plano</label>
+          <input type="text" name="plano" class="form-control" value="{{ br.plano or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Revisión</label>
+          <input type="text" name="revision" class="form-control" value="{{ br.revision or '' }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Fecha</label>
+          <input type="text" name="fecha" class="form-control" value="{{ br.fecha or '' }}" placeholder="dd/mm/aaaa">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">P (MPa)</label>
+          <input type="number" step="0.001" name="P" class="form-control" value="{{ br.P or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Temp (°C)</label>
+          <input type="number" name="temp" class="form-control" value="{{ br.temp or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">cf (mm)</label>
+          <input type="number" step="0.1" name="cf" class="form-control" value="{{ br.cf or '' }}">
+          <div class="form-text">Corr. corrosión</div>
+        </div>
+      </div>
+    </div>
+
+    {# ── Geometría ── #}
+    <div class="form-section">
+      <div class="form-section-title">Geometría (mm)</div>
+      <div class="row g-3">
+        {% for f, label in [('A','A — D.E. brida'),('B','B — D.I. brida'),('C','C — D. bulones'),
+                            ('G','G — D.e. gasket'),('go','g₀ — esp. cuello base'),('g1','g₁ — esp. cuello tope'),('h','h — alto cuello')] %}
+        <div class="col-md-3">
+          <label class="form-label">{{ label }}</label>
+          <input type="number" step="0.01" name="{{ f }}" class="form-control" value="{{ br[f] if br[f] else '' }}">
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {# ── Materiales ── #}
+    <div class="form-section">
+      <div class="form-section-title">Materiales y Tensiones Admisibles</div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Material brida</label>
+          <select name="mater_brida" class="form-select">
+            <option value="">— Seleccionar —</option>
+            {% for mat in materiales %}
+            <option value="{{ mat }}" {{ 'selected' if br.mater_brida == mat }}>{{ mat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Sf (atm, MPa)</label>
+          <input type="number" step="0.1" name="Sfa" class="form-control" value="{{ br.Sfa or '' }}">
+          <div class="form-text">Atm.</div>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Sf (op, MPa)</label>
+          <input type="number" step="0.1" name="Sfd" class="form-control" value="{{ br.Sfd or '' }}">
+          <div class="form-text">Operación</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Material cuello</label>
+          <select name="mater_cuello" class="form-select">
+            <option value="">— Seleccionar —</option>
+            {% for mat in materiales %}
+            <option value="{{ mat }}" {{ 'selected' if br.mater_cuello == mat }}>{{ mat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Sn (atm, MPa)</label>
+          <input type="number" step="0.1" name="Sna" class="form-control" value="{{ br.Sna or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Sn (op, MPa)</label>
+          <input type="number" step="0.1" name="Snd" class="form-control" value="{{ br.Snd or '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Material bulones</label>
+          <input type="text" name="mater_bulon" class="form-control" value="{{ br.mater_bulon or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Sb (atm, MPa)</label>
+          <input type="number" step="0.1" name="Sba" class="form-control" value="{{ br.Sba or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Sb (op, MPa)</label>
+          <input type="number" step="0.1" name="Sbd" class="form-control" value="{{ br.Sbd or '' }}">
+        </div>
+      </div>
+    </div>
+
+    {# ── Junta ── #}
+    <div class="form-section">
+      <div class="form-section-title">Junta (Gasket)</div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Material junta</label>
+          <input type="text" name="mater_junta" class="form-control" value="{{ br.mater_junta or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Clase</label>
+          <input type="text" name="clase_junta" class="form-control" value="{{ br.clase_junta or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Facing sketch</label>
+          <input type="text" name="facing_sketch" class="form-control" value="{{ br.facing_sketch or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">m</label>
+          <input type="number" step="0.01" name="m" class="form-control" value="{{ br.m or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">y₀ (MPa)</label>
+          <input type="number" step="0.1" name="yo" class="form-control" value="{{ br.yo or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Columna (I/II)</label>
+          <input type="text" name="columna" class="form-control" value="{{ br.columna or '' }}" placeholder="I o II">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">N (mm)</label>
+          <input type="number" step="0.1" name="N" class="form-control" value="{{ br.N or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Wo (mm)</label>
+          <input type="number" step="0.1" name="Wo" class="form-control" value="{{ br.Wo or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Tn (mm)</label>
+          <input type="number" step="0.1" name="Tn" class="form-control" value="{{ br.Tn or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">b₀ (mm)</label>
+          <input type="number" step="0.01" name="bo" class="form-control" value="{{ br.bo or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">b₁ (mm)</label>
+          <input type="number" step="0.01" name="b1" class="form-control" value="{{ br.b1 or '' }}">
+        </div>
+      </div>
+    </div>
+
+    {# ── Bulones ── #}
+    <div class="form-section">
+      <div class="form-section-title">Bulones</div>
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label">Norma bulón</label>
+          <input type="text" name="norma_bulon" class="form-control" value="{{ br.norma_bulon or '' }}" placeholder="ej. ASTM A193 B7">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Medida</label>
+          <input type="text" name="medida" class="form-control" value="{{ br.medida or '' }}" placeholder="ej. 3/4&quot; UNC">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Abu (mm²)</label>
+          <input type="number" step="0.01" name="Abu" class="form-control" value="{{ br.Abu or '' }}">
+          <div class="form-text">Área raíz por bulón</div>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Nb — Cant. bulones</label>
+          <input type="number" min="1" name="Nb" class="form-control" value="{{ br.Nb or '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">t nom. brida (mm)</label>
+          <input type="number" step="0.1" name="tnom" class="form-control" value="{{ br.tnom or '' }}">
+        </div>
+      </div>
+    </div>
+
+    {# ── Resultados ── #}
+    {% if br.id and br.tc %}
+    <div class="form-section">
+      <div class="form-section-title">Resultados del Cálculo</div>
+      <div class="row g-3">
+        <div class="col-md-12">
+          <table class="table table-sm table-bordered">
+            <thead class="table-light"><tr>
+              <th>tc (mm)</th><th>cf (mm)</th><th>tc+cf (mm)</th><th>SH (MPa)</th><th>SR (MPa)</th><th>ST (MPa)</th>
+              <th>SH ≤ 1.5·Sf</th><th>SR ≤ Sf</th><th>ST ≤ Sf</th>
+            </tr></thead>
+            <tbody><tr>
+              <td class="field-result">{{ '%.3f'|format(br.tc) }}</td>
+              <td>{{ '%.2f'|format(br.cf) }}</td>
+              <td class="fw-bold">{{ '%.3f'|format(br.tc + br.cf) }}</td>
+              <td>{{ '%.2f'|format(br.SH) if br.SH else '—' }}</td>
+              <td>{{ '%.2f'|format(br.SR) if br.SR else '—' }}</td>
+              <td>{{ '%.2f'|format(br.ST) if br.ST else '—' }}</td>
+              {% set ok_SH = br.SH <= br.Sfd * 1.5 %}
+              {% set ok_SR = br.SR <= br.Sfd %}
+              {% set ok_ST = br.ST <= br.Sfd %}
+              <td class="{{ 'text-success' if ok_SH else 'text-danger fw-bold' }}">
+                {{ 'OK' if ok_SH else 'FALLA' }}</td>
+              <td class="{{ 'text-success' if ok_SR else 'text-danger fw-bold' }}">
+                {{ 'OK' if ok_SR else 'FALLA' }}</td>
+              <td class="{{ 'text-success' if ok_ST else 'text-danger fw-bold' }}">
+                {{ 'OK' if ok_ST else 'FALLA' }}</td>
+            </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<div class="d-flex gap-2 mt-2">
+  <button type="submit" class="btn btn-primary" onclick="document.getElementById('form_action').value='save'">
+    <i class="bi bi-check-lg me-1"></i>Guardar
+  </button>
+  <button type="submit" class="btn btn-success" onclick="document.getElementById('form_action').value='calcular'">
+    <i class="bi bi-calculator me-1"></i>Calcular
+  </button>
+  <a href="{{ url_for('componentes.bridas', modelo_id=modelo.id) }}" class="btn btn-outline-secondary">Cancelar</a>
+</div>
+</form>
+{% endblock %}

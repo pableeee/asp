@@ -16,16 +16,6 @@ from __future__ import annotations
 import math
 from datetime import date
 
-from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QFormLayout,
-    QComboBox, QTableWidget, QTableWidgetItem, QHeaderView,
-    QDialogButtonBox, QGroupBox, QLabel, QMessageBox,
-    QFileDialog, QAbstractItemView,
-)
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QTextDocument, QPageSize
-from PySide6.QtPrintSupport import QPrinter
-
 from app.models.empresa import listar_empresas, obtener_empresa
 from app.models.modelo import listar_modelos_empresa
 from app.models.configuracion import Configuracion
@@ -60,162 +50,6 @@ def _calcular_honor(item_key: str, presion_bar: float, volumen_l: float) -> floa
 def _coef_agrupamiento(n: int) -> float:
     """f.12: 1.12 / N ^ 0.125"""
     return 1.12 / (n ** 0.125) if n > 0 else 1.0
-
-
-# ---------------------------------------------------------------------------
-# Selection dialog
-# ---------------------------------------------------------------------------
-
-class _DeclCIDialog(QDialog):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setWindowTitle("Declaración Jurada CIPBA — Selección de Aparatos")
-        self.setMinimumSize(860, 520)
-        self._cfg = Configuracion.cargar()
-        self._setup_ui()
-        self._load_empresas()
-
-    def _setup_ui(self):
-        layout = QVBoxLayout(self)
-
-        top = QHBoxLayout()
-
-        gb_emp = QGroupBox("Empresa / Cliente")
-        ef = QFormLayout(gb_emp)
-        self.cb_empresa = QComboBox()
-        self.cb_empresa.currentIndexChanged.connect(self._on_empresa_changed)
-        ef.addRow("Cliente:", self.cb_empresa)
-        top.addWidget(gb_emp)
-
-        gb_prof = QGroupBox("Profesional Firmante")
-        pf = QFormLayout(gb_prof)
-        self.cb_prof = QComboBox()
-        pf.addRow("Profesional:", self.cb_prof)
-        top.addWidget(gb_prof)
-
-        layout.addLayout(top)
-
-        gb_vessels = QGroupBox("Aparatos a Incluir")
-        vl = QVBoxLayout(gb_vessels)
-        self.lbl_info = QLabel("Seleccione una empresa para listar los aparatos.")
-        vl.addWidget(self.lbl_info)
-
-        self.tabla = QTableWidget()
-        self.tabla.setColumnCount(6)
-        self.tabla.setHorizontalHeaderLabels(
-            ["Incluir", "Descripción", "P (bar)", "Vol. (L)", "Tarea", "H.P."]
-        )
-        self.tabla.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
-        self.tabla.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.tabla.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        vl.addWidget(self.tabla)
-
-        self.lbl_total = QLabel("Total: —")
-        vl.addWidget(self.lbl_total)
-        layout.addWidget(gb_vessels)
-
-        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        buttons.button(QDialogButtonBox.Ok).setText("Generar PDF")
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
-
-    def _load_empresas(self):
-        self.cb_empresa.clear()
-        self.cb_empresa.addItem("— Seleccione —", None)
-        for e in listar_empresas():
-            self.cb_empresa.addItem(e.nombre, e.id)
-
-        self.cb_prof.clear()
-        if self._cfg.prof1_nombre:
-            self.cb_prof.addItem(self._cfg.prof1_nombre, "prof1")
-        if self._cfg.prof2_nombre:
-            self.cb_prof.addItem(self._cfg.prof2_nombre, "prof2")
-        if self.cb_prof.count() == 0:
-            self.cb_prof.addItem("(sin configurar)", None)
-
-    def _on_empresa_changed(self):
-        empresa_id = self.cb_empresa.currentData()
-        self.tabla.setRowCount(0)
-        if empresa_id is None:
-            return
-        modelos = listar_modelos_empresa(empresa_id)
-        self.lbl_info.setText(f"{len(modelos)} aparato(s) encontrado(s).")
-        self.tabla.setRowCount(len(modelos))
-        for row, m in enumerate(modelos):
-            chk = QTableWidgetItem()
-            chk.setCheckState(Qt.Checked)
-            chk.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled)
-            self.tabla.setItem(row, 0, chk)
-            self.tabla.setItem(row, 1, QTableWidgetItem(m.nombre))
-            self.tabla.setItem(row, 2, QTableWidgetItem(f"{m.presion_max:.2f}"))
-            vol_l = (m.capacidad_nom or 0) * 1000
-            self.tabla.setItem(row, 3, QTableWidgetItem(f"{vol_l:.0f}"))
-
-            cb = QComboBox()
-            for lbl in _TASK_LABELS:
-                cb.addItem(lbl)
-            cb.setCurrentIndex(4)  # default: INSP. PERIÓDICA S/F
-            cb.currentIndexChanged.connect(lambda _, r=row: self._update_honor(r))
-            self.tabla.setCellWidget(row, 4, cb)
-
-            self._update_honor(row)
-        self._update_total()
-
-    def _update_honor(self, row: int):
-        cb = self.tabla.cellWidget(row, 4)
-        if cb is None:
-            return
-        task_key = _TASK_KEYS[cb.currentIndex()]
-        p_item = self.tabla.item(row, 2)
-        v_item = self.tabla.item(row, 3)
-        p = float(p_item.text()) if p_item and p_item.text() else 0
-        v = float(v_item.text()) if v_item and v_item.text() else 0
-        honor = _calcular_honor(task_key, p, v)
-        self.tabla.setItem(row, 5, QTableWidgetItem(f"{honor:.2f}"))
-        self._update_total()
-
-    def _update_total(self):
-        selected = self.selected_rows()
-        if not selected:
-            self.lbl_total.setText("Total: —")
-            return
-        suma = sum(r["honor"] for r in selected)
-        n = len(selected)
-        coef = _coef_agrupamiento(n)
-        monto = suma * coef
-        self.lbl_total.setText(
-            f"SUMA: {suma:.2f}  |  Coef. agrup. (N={n}): {coef:.4f}  "
-            f"|  Monto del Contrato: {monto:.2f}"
-        )
-
-    def selected_rows(self) -> list[dict]:
-        result = []
-        for row in range(self.tabla.rowCount()):
-            chk = self.tabla.item(row, 0)
-            if chk and chk.checkState() == Qt.Checked:
-                cb = self.tabla.cellWidget(row, 4)
-                task_idx = cb.currentIndex() if cb else 4
-                task_key = _TASK_KEYS[task_idx]
-                _, K1, K2, Exp = TABLA_HONOR[task_key]
-                p_item = self.tabla.item(row, 2)
-                v_item = self.tabla.item(row, 3)
-                h_item = self.tabla.item(row, 5)
-                result.append({
-                    "nombre":   self.tabla.item(row, 1).text(),
-                    "presion":  float(p_item.text()) if p_item else 0,
-                    "volumen":  float(v_item.text()) if v_item else 0,
-                    "task_key": task_key,
-                    "task_lbl": TABLA_HONOR[task_key][0],
-                    "honor":    float(h_item.text()) if h_item else 0,
-                })
-        return result
-
-    def empresa_id(self) -> int | None:
-        return self.cb_empresa.currentData()
-
-    def prof_key(self) -> str:
-        return self.cb_prof.currentData() or "prof1"
 
 
 # ---------------------------------------------------------------------------
@@ -356,6 +190,167 @@ def _generar_html(empresa, prof_key: str, rows: list[dict],
 # ---------------------------------------------------------------------------
 
 def imprimir_decl_ci(parent=None) -> None:
+    from PySide6.QtWidgets import (
+        QDialog, QVBoxLayout, QHBoxLayout, QFormLayout,
+        QComboBox, QTableWidget, QTableWidgetItem, QHeaderView,
+        QDialogButtonBox, QGroupBox, QLabel, QMessageBox,
+        QFileDialog, QAbstractItemView,
+    )
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QTextDocument, QPageSize
+    from PySide6.QtPrintSupport import QPrinter
+
+    class _DeclCIDialog(QDialog):
+        def __init__(self, parent=None):
+            super().__init__(parent)
+            self.setWindowTitle("Declaración Jurada CIPBA — Selección de Aparatos")
+            self.setMinimumSize(860, 520)
+            self._cfg = Configuracion.cargar()
+            self._setup_ui()
+            self._load_empresas()
+
+        def _setup_ui(self):
+            layout = QVBoxLayout(self)
+
+            top = QHBoxLayout()
+
+            gb_emp = QGroupBox("Empresa / Cliente")
+            ef = QFormLayout(gb_emp)
+            self.cb_empresa = QComboBox()
+            self.cb_empresa.currentIndexChanged.connect(self._on_empresa_changed)
+            ef.addRow("Cliente:", self.cb_empresa)
+            top.addWidget(gb_emp)
+
+            gb_prof = QGroupBox("Profesional Firmante")
+            pf = QFormLayout(gb_prof)
+            self.cb_prof = QComboBox()
+            pf.addRow("Profesional:", self.cb_prof)
+            top.addWidget(gb_prof)
+
+            layout.addLayout(top)
+
+            gb_vessels = QGroupBox("Aparatos a Incluir")
+            vl = QVBoxLayout(gb_vessels)
+            self.lbl_info = QLabel("Seleccione una empresa para listar los aparatos.")
+            vl.addWidget(self.lbl_info)
+
+            self.tabla = QTableWidget()
+            self.tabla.setColumnCount(6)
+            self.tabla.setHorizontalHeaderLabels(
+                ["Incluir", "Descripción", "P (bar)", "Vol. (L)", "Tarea", "H.P."]
+            )
+            self.tabla.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+            self.tabla.setSelectionBehavior(QAbstractItemView.SelectRows)
+            self.tabla.setEditTriggers(QAbstractItemView.NoEditTriggers)
+            vl.addWidget(self.tabla)
+
+            self.lbl_total = QLabel("Total: —")
+            vl.addWidget(self.lbl_total)
+            layout.addWidget(gb_vessels)
+
+            buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+            buttons.button(QDialogButtonBox.Ok).setText("Generar PDF")
+            buttons.accepted.connect(self.accept)
+            buttons.rejected.connect(self.reject)
+            layout.addWidget(buttons)
+
+        def _load_empresas(self):
+            self.cb_empresa.clear()
+            self.cb_empresa.addItem("— Seleccione —", None)
+            for e in listar_empresas():
+                self.cb_empresa.addItem(e.nombre, e.id)
+
+            self.cb_prof.clear()
+            if self._cfg.prof1_nombre:
+                self.cb_prof.addItem(self._cfg.prof1_nombre, "prof1")
+            if self._cfg.prof2_nombre:
+                self.cb_prof.addItem(self._cfg.prof2_nombre, "prof2")
+            if self.cb_prof.count() == 0:
+                self.cb_prof.addItem("(sin configurar)", None)
+
+        def _on_empresa_changed(self):
+            empresa_id = self.cb_empresa.currentData()
+            self.tabla.setRowCount(0)
+            if empresa_id is None:
+                return
+            modelos = listar_modelos_empresa(empresa_id)
+            self.lbl_info.setText(f"{len(modelos)} aparato(s) encontrado(s).")
+            self.tabla.setRowCount(len(modelos))
+            for row, m in enumerate(modelos):
+                chk = QTableWidgetItem()
+                chk.setCheckState(Qt.Checked)
+                chk.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled)
+                self.tabla.setItem(row, 0, chk)
+                self.tabla.setItem(row, 1, QTableWidgetItem(m.nombre))
+                self.tabla.setItem(row, 2, QTableWidgetItem(f"{m.presion_max:.2f}"))
+                vol_l = (m.capacidad_nom or 0) * 1000
+                self.tabla.setItem(row, 3, QTableWidgetItem(f"{vol_l:.0f}"))
+
+                cb = QComboBox()
+                for lbl in _TASK_LABELS:
+                    cb.addItem(lbl)
+                cb.setCurrentIndex(4)  # default: INSP. PERIÓDICA S/F
+                cb.currentIndexChanged.connect(lambda _, r=row: self._update_honor(r))
+                self.tabla.setCellWidget(row, 4, cb)
+
+                self._update_honor(row)
+            self._update_total()
+
+        def _update_honor(self, row: int):
+            cb = self.tabla.cellWidget(row, 4)
+            if cb is None:
+                return
+            task_key = _TASK_KEYS[cb.currentIndex()]
+            p_item = self.tabla.item(row, 2)
+            v_item = self.tabla.item(row, 3)
+            p = float(p_item.text()) if p_item and p_item.text() else 0
+            v = float(v_item.text()) if v_item and v_item.text() else 0
+            honor = _calcular_honor(task_key, p, v)
+            self.tabla.setItem(row, 5, QTableWidgetItem(f"{honor:.2f}"))
+            self._update_total()
+
+        def _update_total(self):
+            selected = self.selected_rows()
+            if not selected:
+                self.lbl_total.setText("Total: —")
+                return
+            suma = sum(r["honor"] for r in selected)
+            n = len(selected)
+            coef = _coef_agrupamiento(n)
+            monto = suma * coef
+            self.lbl_total.setText(
+                f"SUMA: {suma:.2f}  |  Coef. agrup. (N={n}): {coef:.4f}  "
+                f"|  Monto del Contrato: {monto:.2f}"
+            )
+
+        def selected_rows(self) -> list[dict]:
+            result = []
+            for row in range(self.tabla.rowCount()):
+                chk = self.tabla.item(row, 0)
+                if chk and chk.checkState() == Qt.Checked:
+                    cb = self.tabla.cellWidget(row, 4)
+                    task_idx = cb.currentIndex() if cb else 4
+                    task_key = _TASK_KEYS[task_idx]
+                    _, K1, K2, Exp = TABLA_HONOR[task_key]
+                    p_item = self.tabla.item(row, 2)
+                    v_item = self.tabla.item(row, 3)
+                    h_item = self.tabla.item(row, 5)
+                    result.append({
+                        "nombre":   self.tabla.item(row, 1).text(),
+                        "presion":  float(p_item.text()) if p_item else 0,
+                        "volumen":  float(v_item.text()) if v_item else 0,
+                        "task_key": task_key,
+                        "task_lbl": TABLA_HONOR[task_key][0],
+                        "honor":    float(h_item.text()) if h_item else 0,
+                    })
+            return result
+
+        def empresa_id(self) -> int | None:
+            return self.cb_empresa.currentData()
+
+        def prof_key(self) -> str:
+            return self.cb_prof.currentData() or "prof1"
+
     dlg = _DeclCIDialog(parent)
     if dlg.exec() != QDialog.Accepted:
         return

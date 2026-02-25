@@ -3,10 +3,6 @@ from __future__ import annotations
 
 from datetime import date
 
-from PySide6.QtGui import QTextDocument, QPageSize
-from PySide6.QtPrintSupport import QPrinter
-from PySide6.QtWidgets import QFileDialog, QMessageBox
-
 from app.models.modelo import obtener_modelo
 from app.models.empresa import obtener_empresa
 from app.models.medicion_dur import listar_mediciones_dur, MedicionDur, _E_COLS, _C_COLS
@@ -36,6 +32,9 @@ _CSS = """
 
 
 def imprimir_acta_dureza(modelo_id: int, parent=None) -> None:
+    from PySide6.QtGui import QTextDocument, QPageSize
+    from PySide6.QtPrintSupport import QPrinter
+    from PySide6.QtWidgets import QFileDialog, QMessageBox
     modelo = obtener_modelo(modelo_id)
     if modelo is None:
         QMessageBox.critical(parent, "Error", "Modelo no encontrado.")

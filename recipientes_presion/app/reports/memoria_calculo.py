@@ -7,10 +7,6 @@ from __future__ import annotations
 import math
 from datetime import date
 
-from PySide6.QtGui import QTextDocument, QPageSize
-from PySide6.QtPrintSupport import QPrinter
-from PySide6.QtWidgets import QFileDialog, QMessageBox
-
 from app.models.modelo import obtener_modelo
 from app.models.envolvente import obtener_envolvente
 from app.models.cabeza_elipt import obtener_cabeza_elipt
@@ -29,6 +25,9 @@ from app.models.brida import listar_bridas
 # ---------------------------------------------------------------------------
 
 def imprimir_memoria_calculo(modelo_id: int, parent=None) -> None:
+    from PySide6.QtGui import QTextDocument, QPageSize
+    from PySide6.QtPrintSupport import QPrinter
+    from PySide6.QtWidgets import QFileDialog, QMessageBox
     modelo = obtener_modelo(modelo_id)
     if modelo is None:
         QMessageBox.critical(parent, "Error", "Modelo no encontrado.")

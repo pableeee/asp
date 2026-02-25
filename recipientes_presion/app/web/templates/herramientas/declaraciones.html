@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Declaraciones Juradas{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Declaraciones Juradas</li>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">Declaraciones Juradas</h5>
+<p class="text-muted mb-4">Genera un PDF de declaración jurada por empresa. Todos los aparatos de la empresa seleccionada se incluyen con el servicio o tarea elegidos.</p>
+
+<div class="row g-4">
+
+  {# ── OPDS ── #}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-file-earmark-text me-1"></i> Declaración Jurada OPDS
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">
+          Provincia de Buenos Aires — Organismo Provincial para el Desarrollo Sostenible.<br>
+          Formulario de declaración con código arancelario (Resolución OPDS).
+        </p>
+        <form method="post" action="{{ url_for('reportes.decl_opds') }}">
+          <div class="mb-3">
+            <label class="form-label">Empresa / Cliente</label>
+            <select name="empresa_id" class="form-select" required>
+              <option value="">— Seleccione —</option>
+              {% for e in empresas %}
+              <option value="{{ e.id }}">{{ e.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Profesional Firmante</label>
+            <select name="prof_key" class="form-select">
+              {% if profesionales %}
+                {% for key, nombre in profesionales %}
+                <option value="{{ key }}">{{ nombre }}</option>
+                {% endfor %}
+              {% else %}
+              <option value="prof1">(sin configurar — ver Configuración)</option>
+              {% endif %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Tipo de Servicio</label>
+            <select name="servicio" class="form-select">
+              {% for key, label in servicios_opds %}
+              <option value="{{ key }}"{% if key == 'INSP.PERIOD.' %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">El código arancelario se asigna automáticamente según el servicio y el volumen de cada aparato.</div>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-download me-1"></i> Generar PDF OPDS
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {# ── CIPBA ── #}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-file-earmark-text me-1"></i> Declaración Jurada CIPBA
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">
+          Colegio de Ingenieros de la Provincia de Buenos Aires.<br>
+          Desglose de honorarios profesionales — Tabla f (Ley 10.416 y 10.698).
+        </p>
+        <form method="post" action="{{ url_for('reportes.decl_ci') }}">
+          <div class="mb-3">
+            <label class="form-label">Empresa / Cliente</label>
+            <select name="empresa_id" class="form-select" required>
+              <option value="">— Seleccione —</option>
+              {% for e in empresas %}
+              <option value="{{ e.id }}">{{ e.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Profesional Firmante</label>
+            <select name="prof_key" class="form-select">
+              {% if profesionales %}
+                {% for key, nombre in profesionales %}
+                <option value="{{ key }}">{{ nombre }}</option>
+                {% endfor %}
+              {% else %}
+              <option value="prof1">(sin configurar — ver Configuración)</option>
+              {% endif %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Tarea / Ítem CIPBA</label>
+            <select name="tarea" class="form-select">
+              {% for key, label in tareas_ci %}
+              <option value="{{ key }}"{% if key == 'f.10' %} selected{% endif %}>{{ key }} — {{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">El honorario se calcula con K1 + K2 × (P × V)<sup>Exp</sup> por aparato, con coeficiente de agrupamiento f.12.</div>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-download me-1"></i> Generar PDF CIPBA
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

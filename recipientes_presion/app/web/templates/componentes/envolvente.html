@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Envolvente — {{ modelo.nombre }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}">{{ modelo.nombre }}</a></li>
+<li class="breadcrumb-item active">Envolvente Cilíndrica</li>
+{% endblock %}
+{% block extra_head %}
+<style>
+  .result-row { background: #f0fdf4; font-weight: 600; color: #166534; }
+</style>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">Envolvente Cilíndrica — ASME UG-27</h5>
+<form method="post" id="frmEnv">
+<div class="row g-4">
+  <div class="col-md-7">
+
+    <div class="form-section">
+      <div class="form-section-title">Geometría</div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Diámetro interior (mm)</label>
+          <input type="number" step="0.1" name="diametro" id="f_diametro" class="form-control" value="{{ obj.diametro or '' }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Longitud (mm)</label>
+          <input type="number" step="0.1" name="longitud" id="f_longitud" class="form-control" value="{{ obj.longitud or '' }}">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Material y Soldadura</div>
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Material (ASTM)</label>
+          <select name="material" id="f_material" class="form-select">
+            <option value="">— Seleccionar —</option>
+            {% for mat in materiales %}
+            <option value="{{ mat }}" {{ 'selected' if obj.material == mat }}>{{ mat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Eficiencia de junta (E)</label>
+          <input type="number" step="0.01" min="0.1" max="1" name="eficiencia" id="f_eficiencia" class="form-control" value="{{ obj.eficiencia or 1.0 }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Tipo de soldadura</label>
+          <input type="text" name="tipo_soldadura" class="form-control" value="{{ obj.tipo_soldadura or '' }}" placeholder="ej. A tope doble">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Método de soldadura</label>
+          <input type="text" name="metodo_soldadura" class="form-control" value="{{ obj.metodo_soldadura or '' }}" placeholder="ej. SMAW, GTAW">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Radio de soldadura</label>
+          <input type="text" name="radio_soldadura" class="form-control" value="{{ obj.radio_soldadura or '' }}" placeholder="ej. RT completa">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Espesor</div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Espesor nominal (mm)</label>
+          <input type="number" step="0.1" name="espesor_nom" id="f_espesor_nom" class="form-control" value="{{ obj.espesor_nom or '' }}">
+          <div class="form-text">Dejar en blanco para usar el calculado</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="col-md-5">
+    <div class="form-section">
+      <div class="form-section-title">Resultados de Cálculo</div>
+      <table class="table table-sm table-bordered mb-0">
+        <tbody>
+          <tr><th class="text-muted fw-normal" style="width:60%">P diseño (MPa)</th>
+              <td class="field-calc">{{ '%.3f'|format(modelo.presion_max * 0.1) }}</td></tr>
+          <tr><th class="text-muted fw-normal">T máx. (°C)</th>
+              <td class="field-calc">{{ modelo.temp_max }}</td></tr>
+          {% if obj.id %}
+          <tr><th class="text-muted fw-normal">Espesor calc. (mm)</th>
+              <td id="res_tc" class="result-row">{{ '%.3f'|format(obj.espesor_calc) if obj.espesor_calc else '—' }}</td></tr>
+          <tr><th class="text-muted fw-normal">Desarrollo (m²)</th>
+              <td id="res_des">{{ '%.4f'|format(obj.desarrollo) if obj.desarrollo else '—' }}</td></tr>
+          <tr><th class="text-muted fw-normal">Capacidad (m³)</th>
+              <td id="res_cap">{{ '%.5f'|format(obj.capacidad) if obj.capacidad else '—' }}</td></tr>
+          <tr><th class="text-muted fw-normal">Peso (kg)</th>
+              <td id="res_peso">{{ '%.1f'|format(obj.peso) if obj.peso else '—' }}</td></tr>
+          {% else %}
+          <tr><td colspan="2" class="text-muted text-center">Guardar para ver resultados</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex gap-2 mt-2">
+  <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar y Calcular</button>
+  <a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}" class="btn btn-outline-secondary">Cancelar</a>
+</div>
+</form>
+{% endblock %}

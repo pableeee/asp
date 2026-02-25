@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Configuración{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Configuración</li>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">Configuración del Sistema</h5>
+<form method="post">
+<div class="row g-4">
+  <div class="col-md-8">
+
+    <div class="form-section">
+      <div class="form-section-title">Firma / Empresa Auditora</div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Nombre / Razón Social</label>
+          <input type="text" name="firma_nombre" class="form-control" value="{{ cfg.firma_nombre or '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Domicilio</label>
+          <input type="text" name="firma_domicilio" class="form-control" value="{{ cfg.firma_domicilio or '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Teléfono</label>
+          <input type="text" name="firma_telefono" class="form-control" value="{{ cfg.firma_telefono or '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Email</label>
+          <input type="email" name="firma_email" class="form-control" value="{{ cfg.firma_email or '' }}">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Profesional 1</div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Nombre</label>
+          <input type="text" name="prof1_nombre" class="form-control" value="{{ cfg.prof1_nombre or '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Domicilio real</label>
+          <input type="text" name="prof1_domicilio_real" class="form-control" value="{{ cfg.prof1_domicilio_real or '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Domicilio legal</label>
+          <input type="text" name="prof1_domicilio_legal" class="form-control" value="{{ cfg.prof1_domicilio_legal or '' }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Matrícula CIPBA</label>
+          <input type="text" name="prof1_matricula_cipba" class="form-control" value="{{ cfg.prof1_matricula_cipba or '' }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Matrícula OPDS</label>
+          <input type="text" name="prof1_matricula_opds" class="form-control" value="{{ cfg.prof1_matricula_opds or '' }}">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Profesional 2</div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Nombre</label>
+          <input type="text" name="prof2_nombre" class="form-control" value="{{ cfg.prof2_nombre or '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Domicilio real</label>
+          <input type="text" name="prof2_domicilio_real" class="form-control" value="{{ cfg.prof2_domicilio_real or '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Domicilio legal</label>
+          <input type="text" name="prof2_domicilio_legal" class="form-control" value="{{ cfg.prof2_domicilio_legal or '' }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Matrícula CIPBA</label>
+          <input type="text" name="prof2_matricula_cipba" class="form-control" value="{{ cfg.prof2_matricula_cipba or '' }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Matrícula OPDS</label>
+          <input type="text" name="prof2_matricula_opds" class="form-control" value="{{ cfg.prof2_matricula_opds or '' }}">
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="d-flex gap-2 mt-2">
+  <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+</div>
+</form>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Soldaduras — {{ modelo.nombre }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}">{{ modelo.nombre }}</a></li>
+<li class="breadcrumb-item active">Soldaduras</li>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">Inspección de Soldaduras</h5>
+<form method="post">
+<div class="row g-4">
+  <div class="col-md-10">
+
+    <div class="form-section">
+      <div class="form-section-title">Soldadura Longitudinal</div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Tipo</label>
+          <input type="text" name="long_tipo" class="form-control" value="{{ obj.long_tipo or '' }}" placeholder="ej. A tope doble">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Método</label>
+          <input type="text" name="long_metodo" class="form-control" value="{{ obj.long_metodo or '' }}" placeholder="ej. SMAW">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Radiografiado</label>
+          <input type="text" name="long_radiografiado" class="form-control" value="{{ obj.long_radiografiado or '' }}" placeholder="ej. Total, Parcial">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Refuerzos</label>
+          <input type="text" name="long_refuerzos" class="form-control" value="{{ obj.long_refuerzos or '' }}">
+        </div>
+        <div class="col-md-8">
+          <label class="form-label">Otros</label>
+          <input type="text" name="long_otros" class="form-control" value="{{ obj.long_otros or '' }}">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Soldadura Circunferencial</div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Tipo</label>
+          <input type="text" name="circ_tipo" class="form-control" value="{{ obj.circ_tipo or '' }}" placeholder="ej. A tope doble">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Método</label>
+          <input type="text" name="circ_metodo" class="form-control" value="{{ obj.circ_metodo or '' }}" placeholder="ej. SMAW">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Radiografiado</label>
+          <input type="text" name="circ_radiografiado" class="form-control" value="{{ obj.circ_radiografiado or '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Refuerzos</label>
+          <input type="text" name="circ_refuerzos" class="form-control" value="{{ obj.circ_refuerzos or '' }}">
+        </div>
+        <div class="col-md-8">
+          <label class="form-label">Otros</label>
+          <input type="text" name="circ_otros" class="form-control" value="{{ obj.circ_otros or '' }}">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Alivio de Tensiones</div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Tipo</label>
+          <input type="text" name="alivio_tipo" class="form-control" value="{{ obj.alivio_tipo or '' }}" placeholder="ej. PWHT">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Método</label>
+          <input type="text" name="alivio_metodo" class="form-control" value="{{ obj.alivio_metodo or '' }}">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Notas</div>
+      <textarea name="notas" class="form-control" rows="3">{{ obj.notas or '' }}</textarea>
+    </div>
+
+  </div>
+</div>
+
+<div class="d-flex gap-2 mt-2">
+  <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+  <a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}" class="btn btn-outline-secondary">Cancelar</a>
+</div>
+</form>
+{% endblock %}

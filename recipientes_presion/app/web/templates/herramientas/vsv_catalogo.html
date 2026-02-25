@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Catálogo de Válvulas de Seguridad{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Catálogo VSV</li>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('herramientas.vsv_catalogo_form') }}" class="btn btn-sm btn-primary">
+  <i class="bi bi-plus-lg me-1"></i>Nueva Válvula
+</a>
+<a href="{{ url_for('herramientas.vsv_orificos') }}" class="btn btn-sm btn-outline-secondary">
+  <i class="bi bi-grid me-1"></i>Orificios
+</a>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">Catálogo de Válvulas de Seguridad</h5>
+
+{% if items %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0" style="font-size:.85rem;">
+      <thead class="table-light">
+        <tr>
+          <th>Marca</th><th>Modelo</th><th>Tipo</th>
+          <th>Rango presión</th><th>Rango temp.</th>
+          <th>Mat. cuerpo</th><th>Mat. int.</th><th>Mat. resorte</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>{{ item.marca or '—' }}</td>
+          <td>{{ item.modelo or '—' }}</td>
+          <td>{{ item.tipo or '—' }}</td>
+          <td>{{ item.rango_presion or '—' }}</td>
+          <td>{{ item.rango_temp or '—' }}</td>
+          <td>{{ item.material_cpo or '—' }}</td>
+          <td>{{ item.material_int or '—' }}</td>
+          <td>{{ item.material_res or '—' }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('herramientas.vsv_catalogo_form', item_id=item.id) }}"
+               class="btn btn-sm btn-outline-secondary me-1">Editar</a>
+            <form method="post" action="{{ url_for('herramientas.vsv_catalogo_del', item_id=item.id) }}"
+                  class="d-inline" onsubmit="return confirm('¿Eliminar {{ item.marca }} {{ item.modelo }}?')">
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+  <i class="bi bi-shield-slash fs-1 d-block mb-2"></i>
+  Sin válvulas en el catálogo.
+</div>
+{% endif %}
+{% endblock %}

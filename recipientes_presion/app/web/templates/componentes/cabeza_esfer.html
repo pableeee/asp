@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Cabeza Esférica — {{ modelo.nombre }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}">{{ modelo.nombre }}</a></li>
+<li class="breadcrumb-item active">Cabeza Esférica</li>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">Cabeza Esférica/Hemisférica — ASME UG-32(e)</h5>
+<form method="post">
+<div class="row g-4">
+  <div class="col-md-7">
+
+    <div class="form-section">
+      <div class="form-section-title">Geometría</div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Cantidad</label>
+          <input type="number" min="1" name="cantidad" class="form-control" value="{{ obj.cantidad or 1 }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Radio interior (mm)</label>
+          <input type="number" step="0.1" name="radio" class="form-control" value="{{ obj.radio or '' }}" required>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Material</div>
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Material (ASTM)</label>
+          <select name="material" class="form-select">
+            <option value="">— Seleccionar —</option>
+            {% for mat in materiales %}
+            <option value="{{ mat }}" {{ 'selected' if obj.material == mat }}>{{ mat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Eficiencia (E)</label>
+          <input type="number" step="0.01" min="0.1" max="1" name="eficiencia" class="form-control" value="{{ obj.eficiencia or 1.0 }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Espesor nominal (mm)</label>
+          <input type="number" step="0.1" name="espesor_nom" class="form-control" value="{{ obj.espesor_nom or '' }}">
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="col-md-5">
+    <div class="form-section">
+      <div class="form-section-title">Resultados</div>
+      <table class="table table-sm table-bordered mb-0">
+        <tbody>
+          <tr><th class="text-muted fw-normal" style="width:60%">P diseño (MPa)</th>
+              <td class="field-calc">{{ '%.3f'|format(modelo.presion_max * 0.1) }}</td></tr>
+          {% if obj.id %}
+          <tr><th class="text-muted fw-normal">Espesor calc. (mm)</th>
+              <td class="field-result">{{ '%.3f'|format(obj.espesor_calc) if obj.espesor_calc else '—' }}</td></tr>
+          <tr><th class="text-muted fw-normal">Desarrollo (m²)</th>
+              <td>{{ '%.4f'|format(obj.desarrollo) if obj.desarrollo else '—' }}</td></tr>
+          <tr><th class="text-muted fw-normal">Capacidad (m³)</th>
+              <td>{{ '%.5f'|format(obj.capacidad) if obj.capacidad else '—' }}</td></tr>
+          <tr><th class="text-muted fw-normal">Peso (kg)</th>
+              <td>{{ '%.1f'|format(obj.peso) if obj.peso else '—' }}</td></tr>
+          {% else %}
+          <tr><td colspan="2" class="text-muted text-center">Guardar para ver resultados</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex gap-2 mt-2">
+  <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar y Calcular</button>
+  <a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}" class="btn btn-outline-secondary">Cancelar</a>
+</div>
+</form>
+{% endblock %}

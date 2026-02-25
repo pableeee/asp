@@ -3,10 +3,6 @@ from __future__ import annotations
 
 from datetime import date
 
-from PySide6.QtGui import QTextDocument, QPageSize
-from PySide6.QtPrintSupport import QPrinter
-from PySide6.QtWidgets import QFileDialog, QMessageBox
-
 from app.models.modelo import obtener_modelo
 from app.models.empresa import obtener_empresa
 from app.models.acta_ver import listar_actas_ver, ActaVer
@@ -44,6 +40,9 @@ _CSS = """
 
 
 def imprimir_acta_verificacion(modelo_id: int, parent=None) -> None:
+    from PySide6.QtGui import QTextDocument, QPageSize
+    from PySide6.QtPrintSupport import QPrinter
+    from PySide6.QtWidgets import QFileDialog, QMessageBox
     modelo = obtener_modelo(modelo_id)
     if modelo is None:
         QMessageBox.critical(parent, "Error", "Modelo no encontrado.")

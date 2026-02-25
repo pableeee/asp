@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Orificios VSV — Catálogo{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('herramientas.vsv_catalogo') }}">Catálogo VSV</a></li>
+<li class="breadcrumb-item active">Orificios</li>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('herramientas.vsv_orificos_form') }}" class="btn btn-sm btn-primary">
+  <i class="bi bi-plus-lg me-1"></i>Nuevo Orificio
+</a>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">Orificios VSV — Datos de Dimensionamiento API 526</h5>
+
+{% if items %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0" style="font-size:.85rem;">
+      <thead class="table-light">
+        <tr>
+          <th>Marca</th><th>Orificio</th><th>Diámetro (mm)</th><th>Kd</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>{{ item.marca or '—' }}</td>
+          <td class="fw-semibold">{{ item.orificio or '—' }}</td>
+          <td>{{ '%.3f'|format(item.diametro) if item.diametro else '—' }}</td>
+          <td>{{ '%.4f'|format(item.kd) if item.kd else '—' }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('herramientas.vsv_orificos_form', item_id=item.id) }}"
+               class="btn btn-sm btn-outline-secondary me-1">Editar</a>
+            <form method="post" action="{{ url_for('herramientas.vsv_orificos_del', item_id=item.id) }}"
+                  class="d-inline" onsubmit="return confirm('¿Eliminar orificio {{ item.marca }} {{ item.orificio }}?')">
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+  <i class="bi bi-grid fs-1 d-block mb-2"></i>
+  Sin orificios en el catálogo.
+</div>
+{% endif %}
+{% endblock %}

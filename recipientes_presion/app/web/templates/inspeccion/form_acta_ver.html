@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if obj.id else 'Nueva' }} Acta de Verificación — {{ modelo.nombre }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}">{{ modelo.nombre }}</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('inspeccion.lista_actas_ver', modelo_id=modelo.id) }}">Actas de Verificación</a></li>
+<li class="breadcrumb-item active">{{ 'Editar' if obj.id else 'Nueva' }}</li>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">{{ 'Editar' if obj.id else 'Nueva' }} Acta de Verificación</h5>
+<form method="post">
+<div class="col-md-9">
+
+  <div class="form-section">
+    <div class="form-section-title">Identificación del Acta</div>
+    <div class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label">Fecha *</label>
+        <input type="text" name="fecha" class="form-control" value="{{ obj.fecha or '' }}" placeholder="dd/mm/aaaa" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Nº Acta</label>
+        <input type="text" name="nro_acta" class="form-control" value="{{ obj.nro_acta or '' }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Inspector</label>
+        <input type="text" name="inspector" class="form-control" value="{{ obj.inspector or '' }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Nº Matrícula</label>
+        <input type="text" name="nro_matricula" class="form-control" value="{{ obj.nro_matricula or '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Marco normativo</label>
+        <input type="text" name="marco" class="form-control" value="{{ obj.marco or '' }}" placeholder="ej. Res. OPDS 75/07">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Resultado</label>
+        <input type="text" name="resultado" class="form-control" value="{{ obj.resultado or '' }}" placeholder="ej. Apto">
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-title">Referencias a Documentos</div>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">Ref. Inspección</label>
+        <input type="text" name="ref_inspeccion" class="form-control" value="{{ obj.ref_inspeccion or '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Ref. Prueba Hidrostática</label>
+        <input type="text" name="ref_prueba_h" class="form-control" value="{{ obj.ref_prueba_h or '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Ref. Prueba Neumática</label>
+        <input type="text" name="ref_prueba_n" class="form-control" value="{{ obj.ref_prueba_n or '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Ref. Medición Espesores</label>
+        <input type="text" name="ref_espesores" class="form-control" value="{{ obj.ref_espesores or '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Ref. Medición Dureza</label>
+        <input type="text" name="ref_dureza" class="form-control" value="{{ obj.ref_dureza or '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Ref. Válvula de Seguridad</label>
+        <input type="text" name="ref_valvula" class="form-control" value="{{ obj.ref_valvula or '' }}">
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-title">Observaciones</div>
+    <textarea name="observaciones" class="form-control" rows="3">{{ obj.observaciones or '' }}</textarea>
+  </div>
+
+</div>
+
+<div class="d-flex gap-2 mt-2">
+  <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+  <a href="{{ url_for('inspeccion.lista_actas_ver', modelo_id=modelo.id) }}" class="btn btn-outline-secondary">Cancelar</a>
+</div>
+</form>
+{% endblock %}

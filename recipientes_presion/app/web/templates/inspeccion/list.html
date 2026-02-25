@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% set tipo_labels = {
+  'inspeccion': 'Inspecciones',
+  'prueba_h':   'Pruebas Hidrostáticas',
+  'prueba_n':   'Pruebas Neumáticas',
+  'med_esp':    'Medición de Espesores',
+  'med_dur':    'Medición de Dureza',
+  'acta_ver':   'Actas de Verificación'
+} %}
+{% set titulo = tipo_labels[tipo] %}
+
+{% block title %}{{ titulo }} — {{ modelo.nombre }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}">{{ modelo.nombre }}</a></li>
+<li class="breadcrumb-item active">{{ titulo }}</li>
+{% endblock %}
+
+{% block topbar_actions %}
+{% if tipo == 'inspeccion' %}
+  <a href="{{ url_for('inspeccion.form_inspeccion', modelo_id=modelo.id) }}" class="btn btn-sm btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Nueva Inspección
+  </a>
+{% elif tipo == 'prueba_h' %}
+  <a href="{{ url_for('inspeccion.form_prueba_h', modelo_id=modelo.id) }}" class="btn btn-sm btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Nueva Prueba
+  </a>
+{% elif tipo == 'prueba_n' %}
+  <a href="{{ url_for('inspeccion.form_prueba_n', modelo_id=modelo.id) }}" class="btn btn-sm btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Nueva Prueba
+  </a>
+{% elif tipo == 'med_esp' %}
+  <a href="{{ url_for('inspeccion.form_med_esp', modelo_id=modelo.id) }}" class="btn btn-sm btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Nueva Medición
+  </a>
+{% elif tipo == 'med_dur' %}
+  <a href="{{ url_for('inspeccion.form_med_dur', modelo_id=modelo.id) }}" class="btn btn-sm btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Nueva Medición
+  </a>
+{% elif tipo == 'acta_ver' %}
+  <a href="{{ url_for('inspeccion.form_acta_ver', modelo_id=modelo.id) }}" class="btn btn-sm btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Nueva Acta
+  </a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<h5 class="mb-3">{{ titulo }}</h5>
+
+{% if items %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Fecha</th>
+          {% if tipo == 'inspeccion' %}
+          <th>Tipo</th><th>Inspector</th><th>Resultado</th><th>Nº Acta</th>
+          {% elif tipo == 'prueba_h' %}
+          <th>Presión prueba (bar)</th><th>Duración (min)</th><th>Fluido</th><th>Resultado</th>
+          {% elif tipo == 'prueba_n' %}
+          <th>Presión prueba (bar)</th><th>Duración (min)</th><th>Resultado</th>
+          {% elif tipo == 'med_esp' %}
+          <th>Inspector</th><th>Equipo</th><th>Resultado</th><th>Nº Acta</th>
+          {% elif tipo == 'med_dur' %}
+          <th>Inspector</th><th>Escala</th><th>Resultado</th><th>Nº Acta</th>
+          {% elif tipo == 'acta_ver' %}
+          <th>Nº Acta</th><th>Inspector</th><th>Resultado</th>
+          {% endif %}
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>{{ item.fecha }}</td>
+          {% if tipo == 'inspeccion' %}
+          <td>{{ item.tipo or '—' }}</td>
+          <td>{{ item.inspector or '—' }}</td>
+          <td>{{ item.resultado or '—' }}</td>
+          <td>{{ item.nro_acta or '—' }}</td>
+          {% elif tipo == 'prueba_h' %}
+          <td>{{ item.presion_prueba }}</td>
+          <td>{{ item.duracion }}</td>
+          <td>{{ item.fluido or '—' }}</td>
+          <td>{{ item.resultado or '—' }}</td>
+          {% elif tipo == 'prueba_n' %}
+          <td>{{ item.presion_prueba }}</td>
+          <td>{{ item.duracion }}</td>
+          <td>{{ item.resultado or '—' }}</td>
+          {% elif tipo == 'med_esp' %}
+          <td>{{ item.inspector or '—' }}</td>
+          <td>{{ item.equipo_med or '—' }}</td>
+          <td>{{ item.resultado or '—' }}</td>
+          <td>{{ item.nro_acta or '—' }}</td>
+          {% elif tipo == 'med_dur' %}
+          <td>{{ item.inspector or '—' }}</td>
+          <td>{{ item.escala or '—' }}</td>
+          <td>{{ item.resultado or '—' }}</td>
+          <td>{{ item.nro_acta or '—' }}</td>
+          {% elif tipo == 'acta_ver' %}
+          <td>{{ item.nro_acta or '—' }}</td>
+          <td>{{ item.inspector or '—' }}</td>
+          <td>{{ item.resultado or '—' }}</td>
+          {% endif %}
+          <td class="text-end">
+            {% if tipo == 'inspeccion' %}
+              <a href="{{ url_for('inspeccion.form_inspeccion', modelo_id=modelo.id, item_id=item.id) }}" class="btn btn-sm btn-outline-secondary me-1">Editar</a>
+              <form method="post" action="{{ url_for('inspeccion.del_inspeccion', modelo_id=modelo.id, item_id=item.id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar registro?')">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            {% elif tipo == 'prueba_h' %}
+              <a href="{{ url_for('inspeccion.form_prueba_h', modelo_id=modelo.id, item_id=item.id) }}" class="btn btn-sm btn-outline-secondary me-1">Editar</a>
+              <form method="post" action="{{ url_for('inspeccion.del_prueba_h', modelo_id=modelo.id, item_id=item.id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar?')">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            {% elif tipo == 'prueba_n' %}
+              <a href="{{ url_for('inspeccion.form_prueba_n', modelo_id=modelo.id, item_id=item.id) }}" class="btn btn-sm btn-outline-secondary me-1">Editar</a>
+              <form method="post" action="{{ url_for('inspeccion.del_prueba_n', modelo_id=modelo.id, item_id=item.id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar?')">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            {% elif tipo == 'med_esp' %}
+              <a href="{{ url_for('inspeccion.form_med_esp', modelo_id=modelo.id, item_id=item.id) }}" class="btn btn-sm btn-outline-secondary me-1">Editar</a>
+              <form method="post" action="{{ url_for('inspeccion.del_med_esp', modelo_id=modelo.id, item_id=item.id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar?')">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            {% elif tipo == 'med_dur' %}
+              <a href="{{ url_for('inspeccion.form_med_dur', modelo_id=modelo.id, item_id=item.id) }}" class="btn btn-sm btn-outline-secondary me-1">Editar</a>
+              <form method="post" action="{{ url_for('inspeccion.del_med_dur', modelo_id=modelo.id, item_id=item.id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar?')">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            {% elif tipo == 'acta_ver' %}
+              <a href="{{ url_for('inspeccion.form_acta_ver', modelo_id=modelo.id, item_id=item.id) }}" class="btn btn-sm btn-outline-secondary me-1">Editar</a>
+              <form method="post" action="{{ url_for('inspeccion.del_acta_ver', modelo_id=modelo.id, item_id=item.id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar?')">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+  <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+  Sin registros todavía.
+</div>
+{% endif %}
+
+<div class="mt-3">
+  <a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Volver al recipiente
+  </a>
+</div>
+{% endblock %}
