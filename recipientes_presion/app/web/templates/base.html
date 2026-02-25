@@ -78,6 +78,18 @@
       text-decoration: none; font-size: .82rem; text-align: center;
     }
     .btn-add-vessel:hover { background: #2563eb; color: #fff; }
+
+    /* ── Sidebar footer nav ── */
+    #sidebar .sidebar-footer { border-top: 1px solid #253560; padding-bottom: 6px; }
+    #sidebar .sb-section-lbl {
+      padding: 8px 18px 3px; font-size: .68rem; font-weight: 700;
+      letter-spacing: .08em; text-transform: uppercase; color: #4b5880;
+    }
+    #sidebar .sb-link {
+      display: block; padding: 5px 18px; color: #7b93c9;
+      text-decoration: none; font-size: .78rem;
+    }
+    #sidebar .sb-link:hover { color: #fff; background: #253560; }
   </style>
   {% block extra_head %}{% endblock %}
 </head>
@@ -104,9 +116,14 @@
   </div>
 
   <div class="sidebar-footer">
-    <a href="{{ url_for('empresas.lista') }}"><i class="bi bi-building me-1"></i>Empresas</a>
-    &nbsp;·&nbsp;
-    <a href="{{ url_for('herramientas.config') }}"><i class="bi bi-sliders me-1"></i>Config</a>
+    <div class="sb-section-lbl">Herramientas</div>
+    <a href="{{ url_for('empresas.lista') }}" class="sb-link"><i class="bi bi-building me-1"></i>Empresas</a>
+    <a href="{{ url_for('reportes.declaraciones') }}" class="sb-link"><i class="bi bi-file-earmark-text me-1"></i>Declaraciones</a>
+    <a href="{{ url_for('herramientas.config') }}" class="sb-link"><i class="bi bi-sliders me-1"></i>Configuración</a>
+    <a href="{{ url_for('herramientas.materiales') }}" class="sb-link"><i class="bi bi-table me-1"></i>Materiales ASTM</a>
+    <a href="{{ url_for('herramientas.vsv_catalogo') }}" class="sb-link"><i class="bi bi-shield-check me-1"></i>Catálogo VSV</a>
+    <a href="{{ url_for('herramientas.bulones') }}" class="sb-link"><i class="bi bi-nut me-1"></i>Catálogo Bulones</a>
+    <a href="{{ url_for('herramientas.juntas') }}" class="sb-link"><i class="bi bi-circle me-1"></i>Catálogo Juntas</a>
   </div>
 </div>
 
