@@ -107,3 +107,72 @@ def vsv_orificos_del(item_id):
     obj = obtener_vsv_orificio(item_id)
     if obj: obj.delete(); flash("Eliminado.", "success")
     return redirect(url_for("herramientas.vsv_orificos"))
+
+
+# ── Bulones ────────────────────────────────────────────────────────────────────
+
+@bp.route("/bulones")
+def bulones():
+    from app.models.bulon_catalogo import listar_bulones
+    items = listar_bulones()
+    return render_template("herramientas/bulones.html", items=items, current_modelo_id=None)
+
+
+@bp.route("/bulones/nuevo", methods=["GET", "POST"])
+@bp.route("/bulones/<int:item_id>/editar", methods=["GET", "POST"])
+def bulones_form(item_id=None):
+    from app.models.bulon_catalogo import BulonCatalogo, obtener_bulon
+    obj = obtener_bulon(item_id) if item_id else BulonCatalogo()
+    if request.method == "POST":
+        obj.norma        = request.form.get("norma", "").strip()
+        obj.denominacion = request.form.get("denominacion", "").strip()
+        obj.dia_nom      = float(request.form.get("dia_nom") or 0)
+        obj.dia_core     = float(request.form.get("dia_core") or 0)
+        obj.hilos_pulg   = float(request.form.get("hilos_pulg") or 0)
+        obj.root_area    = float(request.form.get("root_area") or 0)
+        obj.save()
+        flash("Bulón guardado.", "success")
+        return redirect(url_for("herramientas.bulones"))
+    return render_template("herramientas/bulones_form.html", obj=obj, current_modelo_id=None)
+
+
+@bp.route("/bulones/<int:item_id>/eliminar", methods=["POST"])
+def bulones_del(item_id):
+    from app.models.bulon_catalogo import obtener_bulon
+    obj = obtener_bulon(item_id)
+    if obj: obj.delete(); flash("Eliminado.", "success")
+    return redirect(url_for("herramientas.bulones"))
+
+
+# ── Juntas ─────────────────────────────────────────────────────────────────────
+
+@bp.route("/juntas")
+def juntas():
+    from app.models.junta_catalogo import listar_juntas
+    items = listar_juntas()
+    return render_template("herramientas/juntas.html", items=items, current_modelo_id=None)
+
+
+@bp.route("/juntas/nueva", methods=["GET", "POST"])
+@bp.route("/juntas/<int:item_id>/editar", methods=["GET", "POST"])
+def juntas_form(item_id=None):
+    from app.models.junta_catalogo import JuntaCatalogo, obtener_junta
+    obj = obtener_junta(item_id) if item_id else JuntaCatalogo()
+    if request.method == "POST":
+        obj.tipo     = request.form.get("tipo", "").strip()
+        obj.esp_jta  = float(request.form.get("esp_jta") or 0)
+        obj.factor_m = float(request.form.get("factor_m") or 0)
+        obj.yo       = float(request.form.get("yo") or 0)
+        obj.columna  = request.form.get("columna", "I").strip()
+        obj.save()
+        flash("Junta guardada.", "success")
+        return redirect(url_for("herramientas.juntas"))
+    return render_template("herramientas/juntas_form.html", obj=obj, current_modelo_id=None)
+
+
+@bp.route("/juntas/<int:item_id>/eliminar", methods=["POST"])
+def juntas_del(item_id):
+    from app.models.junta_catalogo import obtener_junta
+    obj = obtener_junta(item_id)
+    if obj: obj.delete(); flash("Eliminado.", "success")
+    return redirect(url_for("herramientas.juntas"))

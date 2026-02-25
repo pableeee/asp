@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if obj.id else 'Nuevo' }} Bulón — Catálogo{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('herramientas.bulones') }}">Catálogo de Bulones</a></li>
+<li class="breadcrumb-item active">{{ 'Editar' if obj.id else 'Nuevo' }}</li>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">{{ 'Editar Bulón' if obj.id else 'Nuevo Bulón' }}</h5>
+<form method="post">
+<div class="col-md-8">
+
+  <div class="form-section">
+    <div class="form-section-title">Identificación</div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Norma</label>
+        <input type="text" name="norma" class="form-control" value="{{ obj.norma or '' }}"
+               placeholder="ej. ISO 898-1, ASTM A193 B7" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Denominación</label>
+        <input type="text" name="denominacion" class="form-control" value="{{ obj.denominacion or '' }}"
+               placeholder="ej. M16, 5/8&quot;-11 UNC" required>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-title">Geometría</div>
+    <div class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label">Ø nominal (mm)</label>
+        <input type="number" name="dia_nom" class="form-control" step="0.001"
+               value="{{ '%.3f'|format(obj.dia_nom) if obj.dia_nom else '' }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Ø núcleo (mm)</label>
+        <input type="number" name="dia_core" class="form-control" step="0.001"
+               value="{{ '%.3f'|format(obj.dia_core) if obj.dia_core else '' }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Paso / Hilos</label>
+        <input type="number" name="hilos_pulg" class="form-control" step="0.001"
+               value="{{ '%.3f'|format(obj.hilos_pulg) if obj.hilos_pulg else '' }}">
+        <div class="form-text">mm para métrica; hilos/pulg para UNC</div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Área de rosca (mm²)</label>
+        <input type="number" name="root_area" class="form-control" step="0.001"
+               value="{{ '%.3f'|format(obj.root_area) if obj.root_area else '' }}">
+        <div class="form-text">Tensile stress area</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="d-flex gap-2 mt-2">
+  <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+  <a href="{{ url_for('herramientas.bulones') }}" class="btn btn-outline-secondary">Cancelar</a>
+</div>
+</form>
+{% endblock %}

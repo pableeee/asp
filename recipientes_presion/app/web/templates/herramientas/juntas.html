@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Catálogo de Juntas{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Catálogo de Juntas</li>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('herramientas.juntas_form') }}" class="btn btn-sm btn-primary">
+  <i class="bi bi-plus-lg me-1"></i>Nueva Junta
+</a>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">Catálogo de Juntas</h5>
+<p class="text-muted small mb-3">Factores m y y₀ según ASME VIII Table 2-5.1 (Apéndice 2).</p>
+
+{% if items %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0" style="font-size:.85rem;">
+      <thead class="table-light">
+        <tr>
+          <th>Tipo / Material</th>
+          <th class="text-end">Espesor (mm)</th>
+          <th class="text-end">Factor m</th>
+          <th class="text-end">y₀ (MPa)</th>
+          <th class="text-center">Columna</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>{{ item.tipo or '—' }}</td>
+          <td class="text-end">{{ '%.1f'|format(item.esp_jta) if item.esp_jta else '—' }}</td>
+          <td class="text-end">{{ '%.2f'|format(item.factor_m) }}</td>
+          <td class="text-end">{{ '%.1f'|format(item.yo) }}</td>
+          <td class="text-center">
+            <span class="badge bg-secondary">{{ item.columna or '—' }}</span>
+          </td>
+          <td class="text-end">
+            <a href="{{ url_for('herramientas.juntas_form', item_id=item.id) }}"
+               class="btn btn-sm btn-outline-secondary me-1">Editar</a>
+            <form method="post" action="{{ url_for('herramientas.juntas_del', item_id=item.id) }}"
+                  class="d-inline" onsubmit="return confirm('¿Eliminar esta junta?')">
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+  <i class="bi bi-circle fs-1 d-block mb-2"></i>
+  Sin juntas en el catálogo.
+</div>
+{% endif %}
+{% endblock %}

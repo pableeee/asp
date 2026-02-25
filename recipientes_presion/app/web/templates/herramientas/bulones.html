@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Catálogo de Bulones{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Catálogo de Bulones</li>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('herramientas.bulones_form') }}" class="btn btn-sm btn-primary">
+  <i class="bi bi-plus-lg me-1"></i>Nuevo Bulón
+</a>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">Catálogo de Bulones</h5>
+<p class="text-muted small mb-3">Normas ISO 898 (métrica) y ASTM A193 B7 UNC. Área de rosca según ASME VIII App. 2.</p>
+
+{% if items %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0" style="font-size:.85rem;">
+      <thead class="table-light">
+        <tr>
+          <th>Norma</th>
+          <th>Denominación</th>
+          <th class="text-end">Ø nom. (mm)</th>
+          <th class="text-end">Ø núcleo (mm)</th>
+          <th class="text-end">Paso / Hilos</th>
+          <th class="text-end">Área rosca (mm²)</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td><span class="badge bg-secondary">{{ item.norma or '—' }}</span></td>
+          <td>{{ item.denominacion or '—' }}</td>
+          <td class="text-end">{{ '%.2f'|format(item.dia_nom) if item.dia_nom else '—' }}</td>
+          <td class="text-end">{{ '%.3f'|format(item.dia_core) if item.dia_core else '—' }}</td>
+          <td class="text-end">{{ '%.3f'|format(item.hilos_pulg) if item.hilos_pulg else '—' }}</td>
+          <td class="text-end">{{ '%.2f'|format(item.root_area) if item.root_area else '—' }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('herramientas.bulones_form', item_id=item.id) }}"
+               class="btn btn-sm btn-outline-secondary me-1">Editar</a>
+            <form method="post" action="{{ url_for('herramientas.bulones_del', item_id=item.id) }}"
+                  class="d-inline" onsubmit="return confirm('¿Eliminar {{ item.denominacion }}?')">
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+  <i class="bi bi-nut fs-1 d-block mb-2"></i>
+  Sin bulones en el catálogo.
+</div>
+{% endif %}
+{% endblock %}

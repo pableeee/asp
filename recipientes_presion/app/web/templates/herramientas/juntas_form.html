@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if obj.id else 'Nueva' }} Junta — Catálogo{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('herramientas.juntas') }}">Catálogo de Juntas</a></li>
+<li class="breadcrumb-item active">{{ 'Editar' if obj.id else 'Nueva' }}</li>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">{{ 'Editar Junta' if obj.id else 'Nueva Junta' }}</h5>
+<form method="post">
+<div class="col-md-8">
+
+  <div class="form-section">
+    <div class="form-section-title">Identificación</div>
+    <div class="row g-3">
+      <div class="col-md-8">
+        <label class="form-label">Tipo / Material</label>
+        <input type="text" name="tipo" class="form-control" value="{{ obj.tipo or '' }}"
+               placeholder="ej. Espirometálica SS 316 / grafito" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Columna ASME Table 2-5.1</label>
+        <select name="columna" class="form-select">
+          <option value="I"  {% if obj.columna == 'I'  %}selected{% endif %}>I</option>
+          <option value="II" {% if obj.columna == 'II' %}selected{% endif %}>II</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-title">Parámetros ASME</div>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">Espesor (mm)</label>
+        <input type="number" name="esp_jta" class="form-control" step="0.1" min="0"
+               value="{{ '%.1f'|format(obj.esp_jta) if obj.esp_jta else '0' }}">
+        <div class="form-text">0 = no aplica (ring joint, etc.)</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Factor m</label>
+        <input type="number" name="factor_m" class="form-control" step="0.01" min="0"
+               value="{{ '%.2f'|format(obj.factor_m) if obj.factor_m else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">y₀ — Tensión mínima de asiento (MPa)</label>
+        <input type="number" name="yo" class="form-control" step="0.1" min="0"
+               value="{{ '%.1f'|format(obj.yo) if obj.yo else '' }}">
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="d-flex gap-2 mt-2">
+  <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+  <a href="{{ url_for('herramientas.juntas') }}" class="btn btn-outline-secondary">Cancelar</a>
+</div>
+</form>
+{% endblock %}
