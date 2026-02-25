@@ -4,6 +4,9 @@
 <li class="breadcrumb-item"><a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}">{{ modelo.nombre }}</a></li>
 <li class="breadcrumb-item active">Placa Tubular</li>
 {% endblock %}
+{% block extra_head %}
+<style>.result-row { background: #f0fdf4; font-weight: 600; color: #166534; }</style>
+{% endblock %}
 {% block content %}
 <h5 class="mb-3">Placa Tubular — t = d·k·√(C·P/(S·e))</h5>
 <form method="post">
@@ -19,11 +22,11 @@
         </div>
         <div class="col-md-4">
           <label class="form-label">D₀ — Diám. externo (mm)</label>
-          <input type="number" step="0.1" name="D0" class="form-control" value="{{ obj.D0 or '' }}" required>
+          <input type="number" step="0.1" name="D0" id="f_D0" class="form-control" value="{{ obj.D0 or '' }}" required>
         </div>
         <div class="col-md-4">
           <label class="form-label">d — Diám. tubos (mm)</label>
-          <input type="number" step="0.1" name="d" class="form-control" value="{{ obj.d or '' }}">
+          <input type="number" step="0.1" name="d" id="f_d" class="form-control" value="{{ obj.d or '' }}">
         </div>
         <div class="col-md-6">
           <label class="form-label">Tipo de placa</label>
@@ -31,7 +34,7 @@
         </div>
         <div class="col-md-3">
           <label class="form-label">Factor k</label>
-          <input type="number" step="0.01" name="factor_k" class="form-control" value="{{ obj.factor_k or 1.0 }}">
+          <input type="number" step="0.01" name="factor_k" id="f_factor_k" class="form-control" value="{{ obj.factor_k or 1.0 }}">
         </div>
         <div class="col-md-3">
           <label class="form-label">Espesor env. (mm)</label>
@@ -45,7 +48,7 @@
       <div class="row g-3">
         <div class="col-md-8">
           <label class="form-label">Material (ASTM)</label>
-          <select name="material" class="form-select">
+          <select name="material" id="f_material" class="form-select">
             <option value="">— Seleccionar —</option>
             {% for mat in materiales %}
             <option value="{{ mat }}" {{ 'selected' if obj.material == mat }}>{{ mat }}</option>
@@ -54,11 +57,11 @@
         </div>
         <div class="col-md-4">
           <label class="form-label">Eficiencia (e)</label>
-          <input type="number" step="0.01" min="0.1" max="1" name="eficiencia" class="form-control" value="{{ obj.eficiencia or 1.0 }}">
+          <input type="number" step="0.01" min="0.1" max="1" name="eficiencia" id="f_eficiencia" class="form-control" value="{{ obj.eficiencia or 1.0 }}">
         </div>
         <div class="col-md-6">
           <label class="form-label">Espesor nominal (mm)</label>
-          <input type="number" step="0.1" name="espesor_nom" class="form-control" value="{{ obj.espesor_nom or '' }}">
+          <input type="number" step="0.1" name="espesor_nom" id="f_espesor_nom" class="form-control" value="{{ obj.espesor_nom or '' }}">
         </div>
       </div>
     </div>
@@ -72,16 +75,12 @@
         <tbody>
           <tr><th class="text-muted fw-normal" style="width:60%">P diseño (MPa)</th>
               <td class="field-calc">{{ '%.3f'|format(modelo.presion_max * 0.1) }}</td></tr>
-          {% if obj.id %}
           <tr><th class="text-muted fw-normal">Espesor calc. (mm)</th>
-              <td class="field-result">{{ '%.3f'|format(obj.espesor_calc) if obj.espesor_calc else '—' }}</td></tr>
+              <td id="res_tc" class="result-row">{{ '%.3f'|format(obj.espesor_calc) if obj.espesor_calc else '—' }}</td></tr>
           <tr><th class="text-muted fw-normal">Desarrollo (m²)</th>
-              <td>{{ '%.4f'|format(obj.desarrollo) if obj.desarrollo else '—' }}</td></tr>
+              <td id="res_des">{{ '%.4f'|format(obj.desarrollo) if obj.desarrollo else '—' }}</td></tr>
           <tr><th class="text-muted fw-normal">Peso (kg)</th>
-              <td>{{ '%.1f'|format(obj.peso) if obj.peso else '—' }}</td></tr>
-          {% else %}
-          <tr><td colspan="2" class="text-muted text-center">Guardar para ver resultados</td></tr>
-          {% endif %}
+              <td id="res_peso">{{ '%.1f'|format(obj.peso) if obj.peso else '—' }}</td></tr>
         </tbody>
       </table>
     </div>
@@ -93,4 +92,43 @@
   <a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}" class="btn btn-outline-secondary">Cancelar</a>
 </div>
 </form>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  const url = "{{ url_for('componentes.api_calc_placa', modelo_id=modelo.id) }}";
+  function fv(id) { return parseFloat(document.getElementById(id)?.value) || 0; }
+  function sv(id) { return document.getElementById(id)?.value || ''; }
+  function set(id, v, dec) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = v != null ? v.toFixed(dec) : '—';
+  }
+  async function calc() {
+    const mat = sv('f_material');
+    const D0  = fv('f_D0');
+    if (!D0 || !mat) return;
+    try {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          D0:          D0,
+          d:           fv('f_d'),
+          factor_k:    fv('f_factor_k') || 1.0,
+          material:    mat,
+          eficiencia:  fv('f_eficiencia') || 1.0,
+          espesor_nom: fv('f_espesor_nom'),
+        })
+      });
+      const j = await r.json();
+      set('res_tc',   j.espesor_calc, 3);
+      set('res_des',  j.desarrollo,   4);
+      set('res_peso', j.peso,         1);
+    } catch(e) {}
+  }
+  ['f_D0','f_d','f_factor_k','f_material','f_eficiencia','f_espesor_nom'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', calc);
+  });
+})();
+</script>
 {% endblock %}

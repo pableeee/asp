@@ -76,6 +76,159 @@ def api_calc_env(modelo_id):
     return jsonify(res)
 
 
+# ── API: recalculate cabeza elíptica ─────────────────────────────────────────
+@bp.route("/api/calc_elipt", methods=["POST"])
+def api_calc_elipt(modelo_id):
+    from app.models.cabeza_elipt import CabezaElipt
+    m = obtener_modelo(modelo_id)
+    if not m: return jsonify({}), 404
+    P       = m.presion_max * 0.1
+    D       = float(request.json.get("diametro") or 0)
+    pollera = float(request.json.get("pollera") or 0)
+    mat     = request.json.get("material", "")
+    eta     = float(request.json.get("eficiencia") or 1.0)
+    tnom    = float(request.json.get("espesor_nom") or 0)
+    S = tension_admisible(mat, m.temp_max)
+    if not S or D <= 0:
+        return jsonify({"S": None, "espesor_calc": None})
+    tc = CabezaElipt.calcular_espesor(P, D, S, eta)
+    t  = tnom if tnom > 0 else tc
+    return jsonify({
+        "S":           round(S, 2),
+        "espesor_calc": round(tc, 3),
+        "desarrollo":  round(CabezaElipt.calcular_desarrollo(D, pollera, t), 4),
+        "capacidad":   round(CabezaElipt.calcular_capacidad(D), 5),
+        "peso":        round(CabezaElipt.calcular_peso(D, pollera, t), 1),
+    })
+
+
+# ── API: recalculate cabeza cónica ───────────────────────────────────────────
+@bp.route("/api/calc_conic", methods=["POST"])
+def api_calc_conic(modelo_id):
+    from app.models.cabeza_conic import CabezaConic
+    m = obtener_modelo(modelo_id)
+    if not m: return jsonify({}), 404
+    P          = m.presion_max * 0.1
+    diam_mayor = float(request.json.get("diam_mayor") or 0)
+    diam_menor = float(request.json.get("diam_menor") or 0)
+    altura     = float(request.json.get("altura") or 0)
+    mat        = request.json.get("material", "")
+    eta        = float(request.json.get("eficiencia") or 1.0)
+    tnom       = float(request.json.get("espesor_nom") or 0)
+    S = tension_admisible(mat, m.temp_max)
+    if not S or diam_mayor <= 0:
+        return jsonify({"S": None, "espesor_calc": None})
+    tc = CabezaConic.calcular_espesor(P, diam_mayor, diam_menor, altura, S, eta)
+    t  = tnom if tnom > 0 else tc
+    res = {"S": round(S, 2), "espesor_calc": round(tc, 3)}
+    if diam_mayor > 0 and altura > 0:
+        res["desarrollo"] = round(CabezaConic.calcular_desarrollo(diam_mayor, diam_menor, altura, t), 4)
+        res["capacidad"]  = round(CabezaConic.calcular_capacidad(diam_mayor, diam_menor, altura), 5)
+        res["peso"]       = round(CabezaConic.calcular_peso(diam_mayor, diam_menor, altura, t), 1)
+    return jsonify(res)
+
+
+# ── API: recalculate cabeza torisférica ──────────────────────────────────────
+@bp.route("/api/calc_toris", methods=["POST"])
+def api_calc_toris(modelo_id):
+    from app.models.cabeza_toris import CabezaToris
+    m = obtener_modelo(modelo_id)
+    if not m: return jsonify({}), 404
+    P            = m.presion_max * 0.1
+    D            = float(request.json.get("diametro") or 0)
+    radio_corona = float(request.json.get("radio_corona") or 0)
+    radio_torico = float(request.json.get("radio_torico") or 0)
+    pollera      = float(request.json.get("pollera") or 0)
+    mat          = request.json.get("material", "")
+    eta          = float(request.json.get("eficiencia") or 1.0)
+    tnom         = float(request.json.get("espesor_nom") or 0)
+    S = tension_admisible(mat, m.temp_max)
+    if not S or D <= 0:
+        return jsonify({"S": None, "espesor_calc": None})
+    tc = CabezaToris.calcular_espesor(P, D, radio_corona, radio_torico, S, eta)
+    t  = tnom if tnom > 0 else tc
+    res = {"S": round(S, 2), "espesor_calc": round(tc, 3)}
+    if D > 0:
+        res["desarrollo"] = round(CabezaToris.calcular_desarrollo(D, radio_corona, radio_torico, pollera, t), 4)
+        res["capacidad"]  = round(CabezaToris.calcular_capacidad(D, radio_corona, radio_torico, pollera), 5)
+        res["peso"]       = round(CabezaToris.calcular_peso(D, radio_corona, radio_torico, pollera, t), 1)
+    return jsonify(res)
+
+
+# ── API: recalculate cabeza esférica ─────────────────────────────────────────
+@bp.route("/api/calc_esfer", methods=["POST"])
+def api_calc_esfer(modelo_id):
+    from app.models.cabeza_esfer import CabezaEsfer
+    m = obtener_modelo(modelo_id)
+    if not m: return jsonify({}), 404
+    P    = m.presion_max * 0.1
+    R    = float(request.json.get("radio") or 0)
+    mat  = request.json.get("material", "")
+    eta  = float(request.json.get("eficiencia") or 1.0)
+    tnom = float(request.json.get("espesor_nom") or 0)
+    S = tension_admisible(mat, m.temp_max)
+    if not S or R <= 0:
+        return jsonify({"S": None, "espesor_calc": None})
+    tc = CabezaEsfer.calcular_espesor(P, R * 2, S, eta)
+    t  = tnom if tnom > 0 else tc
+    return jsonify({
+        "S":            round(S, 2),
+        "espesor_calc": round(tc, 3),
+        "desarrollo":   round(CabezaEsfer.calcular_desarrollo(R, t), 4),
+        "capacidad":    round(CabezaEsfer.calcular_capacidad(R), 5),
+        "peso":         round(CabezaEsfer.calcular_peso(R, t), 1),
+    })
+
+
+# ── API: recalculate tapa plana ──────────────────────────────────────────────
+@bp.route("/api/calc_tapa", methods=["POST"])
+def api_calc_tapa(modelo_id):
+    from app.models.tapa import TapaPlana
+    m = obtener_modelo(modelo_id)
+    if not m: return jsonify({}), 404
+    P    = m.presion_max * 0.1
+    D    = float(request.json.get("diametro") or 0)
+    mat  = request.json.get("material", "")
+    eta  = float(request.json.get("eficiencia") or 1.0)
+    tnom = float(request.json.get("espesor_nom") or 0)
+    S = tension_admisible(mat, m.temp_max)
+    if not S or D <= 0:
+        return jsonify({"S": None, "espesor_calc": None})
+    tc = TapaPlana.calcular_espesor(P, D, S, eta)
+    t  = tnom if tnom > 0 else tc
+    return jsonify({
+        "S":            round(S, 2),
+        "espesor_calc": round(tc, 3),
+        "peso":         round(TapaPlana.calcular_peso(D, t), 1),
+    })
+
+
+# ── API: recalculate placa tubular ───────────────────────────────────────────
+@bp.route("/api/calc_placa", methods=["POST"])
+def api_calc_placa(modelo_id):
+    from app.models.placa import PlacaTubular
+    m = obtener_modelo(modelo_id)
+    if not m: return jsonify({}), 404
+    P        = m.presion_max * 0.1
+    D0       = float(request.json.get("D0") or 0)
+    d        = float(request.json.get("d") or 0)
+    factor_k = float(request.json.get("factor_k") or 1.0)
+    mat      = request.json.get("material", "")
+    eta      = float(request.json.get("eficiencia") or 1.0)
+    tnom     = float(request.json.get("espesor_nom") or 0)
+    S = tension_admisible(mat, m.temp_max)
+    if not S or D0 <= 0:
+        return jsonify({"S": None, "espesor_calc": None})
+    tc = PlacaTubular.calcular_espesor(P, D0, d, S, eta, factor_k)
+    t  = tnom if tnom > 0 else tc
+    return jsonify({
+        "S":            round(S, 2),
+        "espesor_calc": round(tc, 3),
+        "desarrollo":   round(PlacaTubular.calcular_desarrollo(D0, t), 4),
+        "peso":         round(PlacaTubular.calcular_peso(D0, t), 1),
+    })
+
+
 # ── Cabeza elíptica ───────────────────────────────────────────────────────────
 @bp.route("/cabeza-elipt", methods=["GET", "POST"])
 def cabeza_elipt(modelo_id):

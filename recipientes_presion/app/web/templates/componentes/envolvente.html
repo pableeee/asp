@@ -82,7 +82,6 @@
               <td class="field-calc">{{ '%.3f'|format(modelo.presion_max * 0.1) }}</td></tr>
           <tr><th class="text-muted fw-normal">T máx. (°C)</th>
               <td class="field-calc">{{ modelo.temp_max }}</td></tr>
-          {% if obj.id %}
           <tr><th class="text-muted fw-normal">Espesor calc. (mm)</th>
               <td id="res_tc" class="result-row">{{ '%.3f'|format(obj.espesor_calc) if obj.espesor_calc else '—' }}</td></tr>
           <tr><th class="text-muted fw-normal">Desarrollo (m²)</th>
@@ -91,9 +90,6 @@
               <td id="res_cap">{{ '%.5f'|format(obj.capacidad) if obj.capacidad else '—' }}</td></tr>
           <tr><th class="text-muted fw-normal">Peso (kg)</th>
               <td id="res_peso">{{ '%.1f'|format(obj.peso) if obj.peso else '—' }}</td></tr>
-          {% else %}
-          <tr><td colspan="2" class="text-muted text-center">Guardar para ver resultados</td></tr>
-          {% endif %}
         </tbody>
       </table>
     </div>
@@ -105,4 +101,43 @@
   <a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}" class="btn btn-outline-secondary">Cancelar</a>
 </div>
 </form>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  const url = "{{ url_for('componentes.api_calc_env', modelo_id=modelo.id) }}";
+  function fv(id) { return parseFloat(document.getElementById(id)?.value) || 0; }
+  function sv(id) { return document.getElementById(id)?.value || ''; }
+  function set(id, v, dec) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = v != null ? v.toFixed(dec) : '—';
+  }
+  async function calc() {
+    const mat = sv('f_material');
+    const D   = fv('f_diametro');
+    if (!D || !mat) return;
+    try {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          diametro:    D,
+          longitud:    fv('f_longitud'),
+          material:    mat,
+          eficiencia:  fv('f_eficiencia') || 1.0,
+          espesor_nom: fv('f_espesor_nom'),
+        })
+      });
+      const j = await r.json();
+      set('res_tc',   j.espesor_calc, 3);
+      set('res_des',  j.desarrollo,   4);
+      set('res_cap',  j.capacidad,    5);
+      set('res_peso', j.peso,         1);
+    } catch(e) {}
+  }
+  ['f_diametro','f_longitud','f_material','f_eficiencia','f_espesor_nom'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', calc);
+  });
+})();
+</script>
 {% endblock %}
