@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if modelo.id else 'Nuevo' }} Recipiente{% endblock %}
+{% block breadcrumb %}
+{% if modelo.id %}
+<li class="breadcrumb-item"><a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}">{{ modelo.nombre }}</a></li>
+<li class="breadcrumb-item active">Editar</li>
+{% else %}
+<li class="breadcrumb-item active">Nuevo Recipiente</li>
+{% endif %}
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">{{ 'Editar Recipiente' if modelo.id else 'Nuevo Recipiente' }}</h5>
+<form method="post">
+  <div class="row g-4">
+    <div class="col-md-8">
+
+      <div class="form-section">
+        <div class="form-section-title">Identificación</div>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Nombre / Código *</label>
+            <input type="text" name="nombre" class="form-control" value="{{ modelo.nombre }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Empresa / Cliente</label>
+            <select name="empresa_id" class="form-select">
+              <option value="">— Sin asignar —</option>
+              {% for e in empresas %}
+              <option value="{{ e.id }}" {{ 'selected' if modelo.empresa_id == e.id }}>{{ e.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Fabricante</label>
+            <input type="text" name="fabricante" class="form-control" value="{{ modelo.fabricante }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Nº de Serie</label>
+            <input type="text" name="nro_serie" class="form-control" value="{{ modelo.nro_serie }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Nº Inscripción RPNF</label>
+            <input type="text" name="nro_inscripcion" class="form-control" value="{{ modelo.nro_inscripcion }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Año de Fabricación</label>
+            <input type="number" name="anio_fabricacion" class="form-control" value="{{ modelo.anio_fabricacion or '' }}">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Datos de Diseño</div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Presión máxima (bar)</label>
+            <input type="number" step="0.01" name="presion_max" class="form-control" value="{{ modelo.presion_max }}">
+            <div class="form-text">PMAD — bar manométrico</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Temperatura máx. (°C)</label>
+            <input type="number" name="temp_max" class="form-control" value="{{ modelo.temp_max }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Capacidad nominal (m³)</label>
+            <input type="number" step="0.0001" name="capacidad_nom" class="form-control" value="{{ modelo.capacidad_nom }}">
+            <div class="form-text">En m³ (1 m³ = 1 000 L)</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Fluido de servicio</label>
+            <input type="text" name="fluido" class="form-control" value="{{ modelo.fluido }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Código de diseño</label>
+            <input type="text" name="codigo" class="form-control" value="{{ modelo.codigo or 'ASME VIII-DIV.1' }}">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Configuración Física</div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Configuración</label>
+            <input type="text" name="configuracion" class="form-control" value="{{ modelo.configuracion }}" placeholder="ej. Cilíndrico horizontal">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Disposición</label>
+            <input type="text" name="disposicion" class="form-control" value="{{ modelo.disposicion }}" placeholder="ej. Horizontal / Vertical">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Tipo de apoyo</label>
+            <input type="text" name="tipo_apoyo" class="form-control" value="{{ modelo.tipo_apoyo }}" placeholder="ej. Patas / Silletas">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Dimensiones de apoyo</label>
+            <input type="text" name="dim_apoyo" class="form-control" value="{{ modelo.dim_apoyo }}">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Notas</label>
+            <textarea name="notas" class="form-control" rows="2">{{ modelo.notas }}</textarea>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="d-flex gap-2 mt-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+    {% if modelo.id %}
+    <a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}" class="btn btn-outline-secondary">Cancelar</a>
+    <form method="post" action="{{ url_for('modelos.eliminar', modelo_id=modelo.id) }}" class="ms-auto"
+          onsubmit="return confirm('¿Eliminar «{{ modelo.nombre }}»? Esta acción no se puede deshacer.')">
+      <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Eliminar</button>
+    </form>
+    {% else %}
+    <a href="{{ url_for('modelos.index') }}" class="btn btn-outline-secondary">Cancelar</a>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

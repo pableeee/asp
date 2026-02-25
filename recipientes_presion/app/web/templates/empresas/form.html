@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if empresa.id else 'Nueva' }} Empresa{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('empresas.lista') }}">Empresas</a></li>
+<li class="breadcrumb-item active">{{ 'Editar' if empresa.id else 'Nueva' }}</li>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">{{ 'Editar Empresa' if empresa.id else 'Nueva Empresa' }}</h5>
+<form method="post">
+  <div class="row g-4">
+    <div class="col-md-8">
+      <div class="form-section">
+        <div class="form-section-title">Datos de la Empresa</div>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Nombre / Razón Social *</label>
+            <input type="text" name="nombre" class="form-control" value="{{ empresa.nombre }}" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Dirección</label>
+            <input type="text" name="direccion" class="form-control" value="{{ empresa.direccion }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Ciudad</label>
+            <input type="text" name="ciudad" class="form-control" value="{{ empresa.ciudad }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Provincia</label>
+            <input type="text" name="provincia" class="form-control" value="{{ empresa.provincia }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">CUIT</label>
+            <input type="text" name="cuit" class="form-control" value="{{ empresa.cuit }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Teléfono</label>
+            <input type="text" name="telefono" class="form-control" value="{{ empresa.telefono }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Rubro</label>
+            <input type="text" name="rubro" class="form-control" value="{{ empresa.rubro }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Expediente OPDS</label>
+            <input type="text" name="expediente_opds" class="form-control" value="{{ empresa.expediente_opds }}">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="d-flex gap-2 mt-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+    <a href="{{ url_for('empresas.lista') }}" class="btn btn-outline-secondary">Cancelar</a>
+    {% if empresa.id %}
+    <form method="post" action="{{ url_for('empresas.eliminar', empresa_id=empresa.id) }}" class="ms-auto"
+          onsubmit="return confirm('¿Eliminar esta empresa?')">
+      <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Eliminar</button>
+    </form>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Recipientes{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Recipientes</li>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('modelos.nuevo') }}" class="btn btn-sm btn-primary">
+  <i class="bi bi-plus-lg me-1"></i>Nuevo
+</a>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">Recipientes a Presión</h5>
+{% if modelos %}
+<div class="card">
+  <table class="table table-hover mb-0">
+    <thead class="table-light">
+      <tr>
+        <th>Nombre / Código</th>
+        <th>Empresa</th>
+        <th>Fluido</th>
+        <th class="text-end">P máx (bar)</th>
+        <th class="text-end">Vol. (L)</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for m in modelos %}
+    <tr style="cursor:pointer" onclick="location.href='{{ url_for('modelos.dashboard', modelo_id=m.id) }}'">
+      <td><strong>{{ m.nombre }}</strong>{% if m.nro_serie %} <small class="text-muted">· {{ m.nro_serie }}</small>{% endif %}</td>
+      <td>{{ empresas[m.empresa_id].nombre if m.empresa_id and m.empresa_id in empresas else '—' }}</td>
+      <td>{{ m.fluido or '—' }}</td>
+      <td class="text-end">{{ '%.1f'|format(m.presion_max) }}</td>
+      <td class="text-end">{{ '%.0f'|format(m.capacidad_nom * 1000) if m.capacidad_nom else '—' }}</td>
+      <td class="text-end pe-3">
+        <a href="{{ url_for('modelos.editar', modelo_id=m.id) }}" class="btn btn-sm btn-outline-secondary" onclick="event.stopPropagation()">
+          <i class="bi bi-pencil"></i>
+        </a>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="text-center py-5 text-muted">
+  <i class="bi bi-inbox" style="font-size:2rem;"></i>
+  <p class="mt-2">No hay recipientes. <a href="{{ url_for('modelos.nuevo') }}">Cree el primero</a>.</p>
+</div>
+{% endif %}
+{% endblock %}

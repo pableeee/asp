@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}{{ modelo.nombre }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item active">{{ modelo.nombre }}</li>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('modelos.editar', modelo_id=modelo.id) }}" class="btn btn-sm btn-outline-secondary">
+  <i class="bi bi-pencil me-1"></i>Editar datos
+</a>
+{% endblock %}
+{% block content %}
+
+{# ── Header card ─────────────────────────────────────────────────────────── #}
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <div class="row align-items-center">
+      <div class="col">
+        <h4 class="mb-0">{{ modelo.nombre }}</h4>
+        <small class="text-muted">
+          {{ empresa.nombre if empresa else '—' }}
+          {% if modelo.nro_serie %} · Nº Serie: {{ modelo.nro_serie }}{% endif %}
+          {% if modelo.nro_inscripcion %} · RPNF: {{ modelo.nro_inscripcion }}{% endif %}
+        </small>
+      </div>
+      <div class="col-auto text-end">
+        <span class="badge bg-primary fs-6">{{ '%.1f'|format(modelo.presion_max) }} bar</span>
+        <span class="badge bg-secondary ms-1">{{ modelo.temp_max }} °C</span>
+        {% if modelo.capacidad_nom %}
+        <span class="badge bg-light text-dark ms-1">{{ '%.0f'|format(modelo.capacidad_nom * 1000) }} L</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="row mt-2">
+      <div class="col-auto"><small class="text-muted"><b>Fluido:</b> {{ modelo.fluido or '—' }}</small></div>
+      <div class="col-auto"><small class="text-muted"><b>Código:</b> {{ modelo.codigo }}</small></div>
+      {% if modelo.fabricante %}<div class="col-auto"><small class="text-muted"><b>Fab.:</b> {{ modelo.fabricante }}</small></div>{% endif %}
+    </div>
+  </div>
+</div>
+
+{# ── Tabs ─────────────────────────────────────────────────────────────────── #}
+<ul class="nav nav-tabs mb-3" id="dashTabs">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-comp">Componentes</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-insp">Inspecciones y Ensayos</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-rep">Reportes</button></li>
+</ul>
+
+<div class="tab-content">
+
+{# ── TAB 1: Components ────────────────────────────────────────────────────── #}
+<div class="tab-pane fade show active" id="tab-comp">
+<div class="row g-3">
+
+  {% macro comp_card(title, icon, has_data, edit_url, extra='') %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100">
+      <div class="card-body d-flex align-items-start gap-3">
+        <i class="bi {{ icon }} fs-3 {{ 'status-done' if has_data else 'status-empty' }}"></i>
+        <div class="flex-grow-1">
+          <div class="fw-semibold">{{ title }}</div>
+          <small class="{{ 'text-success' if has_data else 'text-muted' }}">
+            {{ 'Datos cargados' if has_data else 'Sin datos' }}
+          </small>
+          {{ extra }}
+        </div>
+        <a href="{{ edit_url }}" class="btn btn-sm btn-outline-primary">
+          {{ 'Editar' if has_data else 'Cargar' }}
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endmacro %}
+
+  {{ comp_card("Envolvente Cilíndrica", "bi-circle",
+    env and env.diametro > 0,
+    url_for('componentes.envolvente', modelo_id=modelo.id)) }}
+
+  {{ comp_card("Cabeza Elíptica (2:1)", "bi-egg",
+    cab_elipt and cab_elipt.diametro > 0,
+    url_for('componentes.cabeza_elipt', modelo_id=modelo.id)) }}
+
+  {{ comp_card("Cabeza Cónica", "bi-triangle",
+    cab_conic and cab_conic.diam_mayor > 0,
+    url_for('componentes.cabeza_conic', modelo_id=modelo.id)) }}
+
+  {{ comp_card("Cabeza Torisférica", "bi-circle-half",
+    cab_toris and cab_toris.diametro > 0,
+    url_for('componentes.cabeza_toris', modelo_id=modelo.id)) }}
+
+  {{ comp_card("Cabeza Esférica", "bi-circle-fill",
+    cab_esfer and cab_esfer.radio > 0,
+    url_for('componentes.cabeza_esfer', modelo_id=modelo.id)) }}
+
+  {{ comp_card("Tapa Plana", "bi-square",
+    tapa and tapa.diametro > 0,
+    url_for('componentes.tapa', modelo_id=modelo.id)) }}
+
+  {{ comp_card("Placa Tubular", "bi-grid-3x3",
+    placa and placa.D0 > 0,
+    url_for('componentes.placa', modelo_id=modelo.id)) }}
+
+  {{ comp_card("Soldaduras", "bi-lightning-charge",
+    soldadura and (soldadura.long_tipo or soldadura.circ_tipo),
+    url_for('componentes.soldadura', modelo_id=modelo.id)) }}
+
+  {{ comp_card("Válvula de Seguridad", "bi-shield-check",
+    valvula and (valvula.marca or valvula.presion_apertura > 0),
+    url_for('componentes.valvula', modelo_id=modelo.id)) }}
+
+  {# Bridas #}
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100">
+      <div class="card-body d-flex align-items-start gap-3">
+        <i class="bi bi-circle-square fs-3 {{ 'status-done' if bridas else 'status-empty' }}"></i>
+        <div class="flex-grow-1">
+          <div class="fw-semibold">Bridas (ASME App. 2)</div>
+          <small class="{{ 'text-success' if bridas else 'text-muted' }}">
+            {{ bridas|length }} brida(s) cargada(s)
+          </small>
+        </div>
+        <a href="{{ url_for('componentes.bridas', modelo_id=modelo.id) }}" class="btn btn-sm btn-outline-primary">Ver</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+{# ── TAB 2: Inspections ───────────────────────────────────────────────────── #}
+<div class="tab-pane fade" id="tab-insp">
+<div class="row g-3">
+
+  {% macro insp_card(title, icon, items, list_url, add_url) %}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-body d-flex align-items-start gap-3">
+        <i class="bi {{ icon }} fs-3 {{ 'status-done' if items else 'status-empty' }}"></i>
+        <div class="flex-grow-1">
+          <div class="fw-semibold">{{ title }}</div>
+          <small class="{{ 'text-success' if items else 'text-muted' }}">
+            {{ items|length ~ ' registro(s)' if items else 'Sin registros' }}
+          </small>
+        </div>
+        <div class="d-flex gap-1">
+          {% if items %}
+          <a href="{{ list_url }}" class="btn btn-sm btn-outline-secondary">Ver</a>
+          {% endif %}
+          <a href="{{ add_url }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-plus-lg"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endmacro %}
+
+  {{ insp_card("Inspecciones", "bi-search",
+    inspecciones,
+    url_for('inspeccion.lista_inspecciones', modelo_id=modelo.id),
+    url_for('inspeccion.form_inspeccion', modelo_id=modelo.id)) }}
+
+  {{ insp_card("Pruebas Hidrostáticas", "bi-droplet-fill",
+    pruebas_h,
+    url_for('inspeccion.lista_pruebas_h', modelo_id=modelo.id),
+    url_for('inspeccion.form_prueba_h', modelo_id=modelo.id)) }}
+
+  {{ insp_card("Pruebas Neumáticas", "bi-wind",
+    pruebas_n,
+    url_for('inspeccion.lista_pruebas_n', modelo_id=modelo.id),
+    url_for('inspeccion.form_prueba_n', modelo_id=modelo.id)) }}
+
+  {{ insp_card("Medición de Espesores", "bi-rulers",
+    med_esp,
+    url_for('inspeccion.lista_med_esp', modelo_id=modelo.id),
+    url_for('inspeccion.form_med_esp', modelo_id=modelo.id)) }}
+
+  {{ insp_card("Medición de Dureza", "bi-hammer",
+    med_dur,
+    url_for('inspeccion.lista_med_dur', modelo_id=modelo.id),
+    url_for('inspeccion.form_med_dur', modelo_id=modelo.id)) }}
+
+  {{ insp_card("Actas de Verificación", "bi-clipboard-check",
+    actas_ver,
+    url_for('inspeccion.lista_actas_ver', modelo_id=modelo.id),
+    url_for('inspeccion.form_acta_ver', modelo_id=modelo.id)) }}
+
+</div>
+</div>
+
+{# ── TAB 3: Reports ───────────────────────────────────────────────────────── #}
+<div class="tab-pane fade" id="tab-rep">
+<div class="row g-3">
+
+  {% macro rep_card(title, icon, url, enabled=True) %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card">
+      <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi {{ icon }} fs-3 text-danger"></i>
+        <div class="flex-grow-1">
+          <div class="fw-semibold">{{ title }}</div>
+          <small class="text-muted">PDF</small>
+        </div>
+        {% if enabled %}
+        <a href="{{ url }}" class="btn btn-sm btn-outline-danger" target="_blank">
+          <i class="bi bi-download me-1"></i>Descargar
+        </a>
+        {% else %}
+        <button class="btn btn-sm btn-outline-secondary" disabled>Sin datos</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endmacro %}
+
+  {{ rep_card("Memoria de Cálculo", "bi-file-earmark-text",
+    url_for('reportes.memoria', modelo_id=modelo.id)) }}
+
+  {{ rep_card("Acta de Inspección", "bi-file-earmark-check",
+    url_for('reportes.inspeccion', modelo_id=modelo.id),
+    enabled=inspecciones|length > 0) }}
+
+  {{ rep_card("Acta Prueba Hidrostática", "bi-file-earmark-medical",
+    url_for('reportes.prueba_h', modelo_id=modelo.id),
+    enabled=pruebas_h|length > 0) }}
+
+  {{ rep_card("Acta Prueba Neumática", "bi-file-earmark-medical",
+    url_for('reportes.prueba_n', modelo_id=modelo.id),
+    enabled=pruebas_n|length > 0) }}
+
+  {{ rep_card("Acta Medición Espesores", "bi-file-earmark-ruled",
+    url_for('reportes.espesores', modelo_id=modelo.id),
+    enabled=med_esp|length > 0) }}
+
+  {{ rep_card("Acta Medición Dureza", "bi-file-earmark-ruled",
+    url_for('reportes.dureza', modelo_id=modelo.id),
+    enabled=med_dur|length > 0) }}
+
+  {{ rep_card("Acta de Verificación", "bi-file-earmark-lock",
+    url_for('reportes.verificacion', modelo_id=modelo.id),
+    enabled=actas_ver|length > 0) }}
+
+  {{ rep_card("Acta Calibración VSV", "bi-file-earmark-diff",
+    url_for('reportes.calib_vsv', modelo_id=modelo.id),
+    enabled=valvula and (valvula.marca or valvula.presion_apertura > 0)) }}
+
+  {{ rep_card("Acta Descarga VSV", "bi-file-earmark-diff",
+    url_for('reportes.descarga_vsv', modelo_id=modelo.id),
+    enabled=valvula and (valvula.marca or valvula.presion_apertura > 0)) }}
+
+</div>
+</div>
+
+</div>{# end tab-content #}
+{% endblock %}

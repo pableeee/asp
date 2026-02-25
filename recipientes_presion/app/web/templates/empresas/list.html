@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Empresas{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Empresas</li>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('empresas.nueva') }}" class="btn btn-sm btn-primary">
+  <i class="bi bi-plus-lg me-1"></i>Nueva
+</a>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">Empresas / Clientes</h5>
+{% if empresas %}
+<div class="card">
+  <table class="table table-hover mb-0">
+    <thead class="table-light">
+      <tr><th>Nombre</th><th>Ciudad</th><th>Provincia</th><th>CUIT</th><th>Teléfono</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for e in empresas %}
+    <tr>
+      <td><strong>{{ e.nombre }}</strong></td>
+      <td>{{ e.ciudad or '—' }}</td>
+      <td>{{ e.provincia or '—' }}</td>
+      <td>{{ e.cuit or '—' }}</td>
+      <td>{{ e.telefono or '—' }}</td>
+      <td class="text-end pe-3">
+        <a href="{{ url_for('empresas.editar', empresa_id=e.id) }}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-pencil"></i>
+        </a>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="text-center py-5 text-muted">
+  <i class="bi bi-building" style="font-size:2rem;"></i>
+  <p class="mt-2">No hay empresas. <a href="{{ url_for('empresas.nueva') }}">Cree la primera</a>.</p>
+</div>
+{% endif %}
+{% endblock %}
