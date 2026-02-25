@@ -4,6 +4,11 @@
 <li class="breadcrumb-item"><a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}">{{ modelo.nombre }}</a></li>
 <li class="breadcrumb-item active">Válvula de Seguridad</li>
 {% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('componentes.sizing', modelo_id=modelo.id) }}" class="btn btn-sm btn-outline-primary">
+  <i class="bi bi-calculator me-1"></i>Dimensionamiento API 520
+</a>
+{% endblock %}
 {% block content %}
 <h5 class="mb-3">Válvula de Seguridad (VSV)</h5>
 <form method="post">

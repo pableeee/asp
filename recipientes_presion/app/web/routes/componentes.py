@@ -365,6 +365,119 @@ def valvula(modelo_id):
                            current_modelo_id=modelo_id)
 
 
+# ── PSV Sizing ────────────────────────────────────────────────────────────────
+@bp.route("/sizing", methods=["GET", "POST"])
+def sizing(modelo_id):
+    import json
+    from app.models.valvula_seg import obtener_valvula_seg
+    from app.models.fluido import listar_fluidos
+    from app.models.valvula_sizing import size_gas, size_steam, size_liquid, API526_ORIFICES
+
+    m = _modelo_or_404(modelo_id)
+    if not m: return redirect(url_for("modelos.index"))
+    vsv     = obtener_valvula_seg(modelo_id)
+    fluidos = listar_fluidos()
+
+    # Pre-fill defaults from vessel / existing valve record
+    p_set_default = (vsv.presion_apertura if vsv and vsv.presion_apertura > 0
+                     else m.presion_max)
+    form_vals = {
+        "servicio": "gas",
+        "p_set": p_set_default, "accum": 10.0, "p_back": 0.0, "kd": 0.975,
+        "fluido_id": "", "M": 28.97, "k": 1.40, "Z": 1.0,
+        "T_gas": 50.0, "W_gas": 0.0,
+        "T_steam": 180.0, "W_steam": 0.0,
+        "G": 1.0, "Kw": 1.0, "Kv": 1.0, "Q": 0.0,
+    }
+
+    result = None
+    error  = None
+
+    if request.method == "POST":
+        def _f(name, default=0.0): return float(request.form.get(name) or default)
+        servicio = request.form.get("servicio", "gas")
+        form_vals.update({
+            "servicio": servicio,
+            "p_set":    _f("p_set"), "accum": _f("accum", 10.0),
+            "p_back":   _f("p_back"), "kd":   _f("kd", 0.975),
+            "fluido_id": request.form.get("fluido_id", ""),
+            "M": _f("M", 28.97), "k": _f("k", 1.40), "Z": _f("Z", 1.0),
+            "T_gas": _f("T_gas", 50.0), "W_gas": _f("W_gas"),
+            "T_steam": _f("T_steam", 180.0), "W_steam": _f("W_steam"),
+            "G": _f("G", 1.0), "Kw": _f("Kw", 1.0), "Kv": _f("Kv", 1.0),
+            "Q": _f("Q"),
+        })
+        try:
+            Pset  = form_vals["p_set"]
+            accum = form_vals["accum"] / 100.0
+            Pback = form_vals["p_back"]
+            Kd    = form_vals["kd"]
+            if Pset <= 0:
+                raise ValueError("Ingrese una presión de ajuste > 0.")
+            if servicio == "gas":
+                if form_vals["W_gas"] <= 0:
+                    raise ValueError("Ingrese el caudal másico requerido (W).")
+                result = size_gas(
+                    W_kg_h=form_vals["W_gas"], k=form_vals["k"], M=form_vals["M"],
+                    T_C=form_vals["T_gas"], Z=form_vals["Z"], Kd=Kd,
+                    P_set_bar=Pset, P_back_bar=Pback, accum_pct=accum,
+                )
+                result["service"]      = "gas"
+                result["capacity_str"] = f"{result['W_orifice']:.1f} kg/h"
+                result["capacity_val"] = result["W_orifice"]
+            elif servicio == "steam":
+                if form_vals["W_steam"] <= 0:
+                    raise ValueError("Ingrese el caudal másico requerido (W).")
+                result = size_steam(
+                    W_kg_h=form_vals["W_steam"], Kd=Kd,
+                    P_set_bar=Pset, T_C=form_vals["T_steam"], accum_pct=accum,
+                )
+                result["service"]      = "steam"
+                result["capacity_str"] = f"{result['W_orifice']:.1f} kg/h"
+                result["capacity_val"] = result["W_orifice"]
+            else:
+                if form_vals["Q"] <= 0:
+                    raise ValueError("Ingrese el caudal volumétrico requerido (Q).")
+                result = size_liquid(
+                    Q_lmin=form_vals["Q"], G=form_vals["G"], Kd=Kd,
+                    P_set_bar=Pset, P_back_bar=Pback, accum_pct=accum,
+                    Kw=form_vals["Kw"], Kv=form_vals["Kv"],
+                )
+                result["service"]      = "liquid"
+                result["capacity_str"] = f"{result['Q_orifice']:.2f} L/min"
+                result["capacity_val"] = result["Q_orifice"]
+        except Exception as exc:
+            error = str(exc)
+
+    fluidos_json = json.dumps([
+        {"id": f.id, "nombre": f.nombre,
+         "M": f.M, "k": f.k, "Z": f.Z if f.Z else 1.0}
+        for f in fluidos
+    ])
+    return render_template(
+        "componentes/sizing.html",
+        modelo=m, vsv=vsv, fluidos=fluidos,
+        fluidos_json=fluidos_json, form_vals=form_vals,
+        result=result, error=error,
+        api526=API526_ORIFICES, current_modelo_id=modelo_id,
+    )
+
+
+@bp.route("/sizing/aplicar", methods=["POST"])
+def sizing_aplicar(modelo_id):
+    from app.models.valvula_seg import obtener_valvula_seg
+    vsv = obtener_valvula_seg(modelo_id)
+    if vsv:
+        vsv.orificio          = request.form.get("orificio", "").strip()
+        vsv.capacidad_descarga = round(float(request.form.get("capacidad") or 0), 2)
+        vsv.save()
+        flash(f"Orificio {vsv.orificio} y capacidad {vsv.capacidad_descarga:.1f} "
+              "guardados en el registro de válvula.", "success")
+    else:
+        flash("No hay registro de válvula. Créelo primero desde Válvula de Seguridad.", "warning")
+    return redirect(url_for("componentes.sizing", modelo_id=modelo_id))
+
+
 def _fill_brida(br, form):
     from app.models.brida import sketch_to_loi
     br.nro           = int(form.get("nro") or 1)

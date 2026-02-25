@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+{% block title %}Dimensionamiento VSV — {{ modelo.nombre }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('modelos.dashboard', modelo_id=modelo.id) }}">{{ modelo.nombre }}</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('componentes.valvula', modelo_id=modelo.id) }}">Válvula de Seguridad</a></li>
+<li class="breadcrumb-item active">Dimensionamiento API 520</li>
+{% endblock %}
+{% block extra_head %}
+<style>
+  .result-box  { background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:20px; }
+  .result-letter { font-size:2.5rem; font-weight:700; color:#166534;
+                   background:#dcfce7; border-radius:8px; padding:4px 20px; display:inline-block; }
+  .ref-table th, .ref-table td { padding:2px 8px; font-size:.8rem; }
+  .disabled-field { background:#f3f4f6 !important; color:#9ca3af; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h5 class="mb-3">Dimensionamiento Válvula de Seguridad — API 520 / API 526</h5>
+
+{# ── Info bar ── #}
+<div class="alert alert-info py-2 mb-3" style="font-size:.88rem;">
+  <b>{{ modelo.nombre }}</b>
+  &nbsp;·&nbsp; P diseño: <b>{{ '%.2f'|format(modelo.presion_max) }} bar</b>
+  &nbsp;·&nbsp; T diseño: <b>{{ modelo.temp_max }} °C</b>
+  {% if vsv and vsv.presion_apertura > 0 %}
+  &nbsp;·&nbsp; P apertura VSV registrada: <b>{{ '%.2f'|format(vsv.presion_apertura) }} bar g</b>
+  {% endif %}
+</div>
+
+{% if error %}
+<div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+
+<form method="post" id="sizing-form">
+<input type="hidden" name="servicio" id="servicio-input" value="{{ form_vals.servicio }}">
+
+<div class="row g-3">
+<div class="col-lg-7">
+
+  {# ── Common operating conditions ── #}
+  <div class="form-section">
+    <div class="form-section-title">Condiciones de Operación</div>
+    <div class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label">P ajuste / apertura (bar g) *</label>
+        <input type="number" name="p_set" class="form-control" step="0.01" min="0.01"
+               value="{{ '%.2f'|format(form_vals.p_set) }}" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Acumulación (%)</label>
+        <input type="number" name="accum" class="form-control" step="0.1" min="0"
+               value="{{ '%.1f'|format(form_vals.accum) }}">
+        <div class="form-text">Normalmente 10 %</div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Contrapresión (bar g)</label>
+        <input type="number" name="p_back" class="form-control" step="0.01" min="0"
+               value="{{ '%.2f'|format(form_vals.p_back) }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Coef. descarga K<sub>d</sub></label>
+        <input type="number" name="kd" class="form-control" step="0.001" min="0.1" max="1"
+               value="{{ '%.3f'|format(form_vals.kd) }}">
+        <div class="form-text">0.975 gas/vapor · 0.65 líquido</div>
+      </div>
+    </div>
+  </div>
+
+  {# ── Service tabs ── #}
+  <div class="form-section" style="padding-bottom:4px;">
+    <div class="form-section-title mb-2">Tipo de Servicio y Propiedades del Fluido</div>
+
+    <ul class="nav nav-tabs" id="sizingTabs">
+      <li class="nav-item">
+        <button type="button" class="nav-link {% if form_vals.servicio == 'gas' %}active{% endif %}"
+                data-bs-toggle="tab" data-bs-target="#tab-gas" data-servicio="gas">
+          Gas / Vapor
+        </button>
+      </li>
+      <li class="nav-item">
+        <button type="button" class="nav-link {% if form_vals.servicio == 'steam' %}active{% endif %}"
+                data-bs-toggle="tab" data-bs-target="#tab-steam" data-servicio="steam">
+          Vapor de Agua
+        </button>
+      </li>
+      <li class="nav-item">
+        <button type="button" class="nav-link {% if form_vals.servicio == 'liquid' %}active{% endif %}"
+                data-bs-toggle="tab" data-bs-target="#tab-liquid" data-servicio="liquid">
+          Líquido
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content pt-3">
+
+      {# Gas tab #}
+      <div class="tab-pane fade {% if form_vals.servicio == 'gas' %}show active{% endif %}" id="tab-gas">
+        <div class="row g-3">
+          <div class="col-md-12">
+            <label class="form-label">Fluido (catálogo)</label>
+            <select name="fluido_id" id="fluido-select" class="form-select">
+              <option value="">(Otro — manual)</option>
+              {% for f in fluidos %}
+              <option value="{{ f.id }}"
+                {% if form_vals.fluido_id | string == f.id | string %}selected{% endif %}>
+                {{ f.nombre }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Peso molecular M (kg/kmol)</label>
+            <input type="number" name="M" id="M-input" class="form-control" step="0.01" min="0.1"
+                   value="{{ '%.3f'|format(form_vals.M) }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Relación k = C<sub>p</sub>/C<sub>v</sub></label>
+            <input type="number" name="k" id="k-input" class="form-control" step="0.001" min="1" max="2"
+                   value="{{ '%.3f'|format(form_vals.k) }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Factor compresibilidad Z</label>
+            <input type="number" name="Z" id="Z-input" class="form-control" step="0.001" min="0.01"
+                   value="{{ '%.3f'|format(form_vals.Z) }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Temperatura alivio T (°C)</label>
+            <input type="number" name="T_gas" class="form-control" step="0.1"
+                   value="{{ '%.1f'|format(form_vals.T_gas) }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Caudal másico W (kg/h) *</label>
+            <input type="number" name="W_gas" class="form-control" step="0.1" min="0"
+                   value="{{ '%.1f'|format(form_vals.W_gas) }}">
+          </div>
+        </div>
+      </div>
+
+      {# Steam tab #}
+      <div class="tab-pane fade {% if form_vals.servicio == 'steam' %}show active{% endif %}" id="tab-steam">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Temperatura del vapor T (°C)</label>
+            <input type="number" name="T_steam" class="form-control" step="0.1"
+                   value="{{ '%.1f'|format(form_vals.T_steam) }}">
+            <div class="form-text">K<sub>sh</sub> calculado automáticamente según API 520.</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Caudal másico W (kg/h) *</label>
+            <input type="number" name="W_steam" class="form-control" step="0.1" min="0"
+                   value="{{ '%.1f'|format(form_vals.W_steam) }}">
+          </div>
+        </div>
+      </div>
+
+      {# Liquid tab #}
+      <div class="tab-pane fade {% if form_vals.servicio == 'liquid' %}show active{% endif %}" id="tab-liquid">
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label">Gravedad específica G</label>
+            <input type="number" name="G" class="form-control" step="0.001" min="0.01"
+                   value="{{ '%.3f'|format(form_vals.G) }}">
+            <div class="form-text">Relativa al agua a 15.6 °C</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">K<sub>w</sub> (contrapresión)</label>
+            <input type="number" name="Kw" class="form-control" step="0.001" min="0.1" max="1"
+                   value="{{ '%.3f'|format(form_vals.Kw) }}">
+            <div class="form-text">1.0 si contrap. = 0</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">K<sub>v</sub> (viscosidad)</label>
+            <input type="number" name="Kv" class="form-control" step="0.001" min="0.1" max="1"
+                   value="{{ '%.3f'|format(form_vals.Kv) }}">
+            <div class="form-text">1.0 baja viscosidad</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Caudal Q (L/min) *</label>
+            <input type="number" name="Q" class="form-control" step="0.01" min="0"
+                   value="{{ '%.2f'|format(form_vals.Q) }}">
+          </div>
+        </div>
+      </div>
+
+    </div>{# end tab-content #}
+  </div>
+
+  <button type="submit" class="btn btn-primary px-4">
+    <i class="bi bi-calculator me-1"></i>Calcular
+  </button>
+
+</div>{# end col-lg-7 #}
+
+{# ── Right column: results + API 526 ref ── #}
+<div class="col-lg-5">
+
+  {% if result %}
+  <div class="result-box mb-3">
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <div>
+        <div class="text-muted small">Orificio API 526 seleccionado</div>
+        <span class="result-letter">{{ result.letter }}</span>
+      </div>
+      <div>
+        <div class="text-muted small">Área del orificio</div>
+        <div class="fw-bold fs-5">{{ '%.1f'|format(result.letter_area) }} mm²</div>
+      </div>
+    </div>
+
+    <table class="table table-sm mb-3" style="font-size:.85rem;">
+      <tr>
+        <td class="text-muted">Área requerida</td>
+        <td class="fw-bold">{{ '%.2f'|format(result.A_req) }} mm²</td>
+      </tr>
+      <tr>
+        <td class="text-muted">P₁ alivio</td>
+        <td>{{ '%.3f'|format(result.P1_bar_abs) }} bar abs
+            ({{ '%.1f'|format(result.P1_kPa) }} kPa)</td>
+      </tr>
+      {% if result.service == 'gas' %}
+      <tr>
+        <td class="text-muted">Factor C (k-dep.)</td>
+        <td>{{ '%.5f'|format(result.C_factor) }}</td>
+      </tr>
+      <tr>
+        <td class="text-muted">Flujo</td>
+        <td>{{ 'Crítico (sónico)' if result.critical else 'Subcrítico (subsónico)' }}</td>
+      </tr>
+      {% elif result.service == 'steam' %}
+      <tr>
+        <td class="text-muted">K<sub>sh</sub></td>
+        <td>{{ '%.4f'|format(result.Ksh) }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td class="text-muted">ΔP</td>
+        <td>{{ '%.1f'|format(result.dP_kPa) }} kPa</td>
+      </tr>
+      {% endif %}
+      <tr class="table-success">
+        <td class="fw-bold">Capacidad del orificio</td>
+        <td class="fw-bold">{{ result.capacity_str }}</td>
+      </tr>
+    </table>
+
+    <form method="post" action="{{ url_for('componentes.sizing_aplicar', modelo_id=modelo.id) }}">
+      <input type="hidden" name="orificio"  value="{{ result.letter }}">
+      <input type="hidden" name="capacidad" value="{{ '%.4f'|format(result.capacity_val) }}">
+      <button type="submit" class="btn btn-success w-100">
+        <i class="bi bi-check-circle me-1"></i>Guardar en registro de válvula
+      </button>
+    </form>
+  </div>
+  {% else %}
+  <div class="card mb-3">
+    <div class="card-body text-center text-muted py-4">
+      <i class="bi bi-calculator fs-2 d-block mb-2"></i>
+      Complete los datos y presione <b>Calcular</b>.
+    </div>
+  </div>
+  {% endif %}
+
+  {# API 526 reference table #}
+  <div class="card">
+    <div class="card-header" style="font-size:.82rem;">Orificios normalizados API 526</div>
+    <div class="card-body p-2">
+      <table class="table table-sm ref-table mb-0">
+        <thead class="table-light">
+          <tr><th>Letra</th><th class="text-end">Área (mm²)</th>
+              <th>Letra</th><th class="text-end">Área (mm²)</th></tr>
+        </thead>
+        <tbody>
+          {% set pairs = [] %}
+          {% for i in range(0, api526|length, 2) %}
+          <tr>
+            <td>
+              {% if result and result.letter == api526[i][0] %}
+              <b class="text-success">{{ api526[i][0] }}</b>
+              {% else %}
+              {{ api526[i][0] }}
+              {% endif %}
+            </td>
+            <td class="text-end">{{ '%.1f'|format(api526[i][1]) }}</td>
+            {% if i + 1 < api526|length %}
+            <td>
+              {% if result and result.letter == api526[i+1][0] %}
+              <b class="text-success">{{ api526[i+1][0] }}</b>
+              {% else %}
+              {{ api526[i+1][0] }}
+              {% endif %}
+            </td>
+            <td class="text-end">{{ '%.1f'|format(api526[i+1][1]) }}</td>
+            {% else %}
+            <td colspan="2"></td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>{# end col-lg-5 #}
+</div>{# end row #}
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Update hidden 'servicio' input when a tab is clicked
+document.querySelectorAll('[data-servicio]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('servicio-input').value = btn.dataset.servicio;
+  });
+});
+
+// Auto-populate M / k / Z from fluid catalog
+const FLUIDOS = {{ fluidos_json | safe }};
+const fluidoSel = document.getElementById('fluido-select');
+const mInput = document.getElementById('M-input');
+const kInput = document.getElementById('k-input');
+const zInput = document.getElementById('Z-input');
+
+function applyFluid() {
+  const fid = parseInt(fluidoSel.value);
+  const f = FLUIDOS.find(x => x.id === fid);
+  const manual = !f || f.M === null;
+  mInput.disabled = !manual;
+  kInput.disabled = !manual;
+  zInput.disabled = !manual;
+  if (!manual) {
+    mInput.value = f.M.toFixed(3);
+    kInput.value = f.k.toFixed(3);
+    zInput.value = (f.Z || 1.0).toFixed(3);
+  }
+  mInput.classList.toggle('disabled-field', !manual);
+  kInput.classList.toggle('disabled-field', !manual);
+  zInput.classList.toggle('disabled-field', !manual);
+}
+fluidoSel.addEventListener('change', applyFluid);
+applyFluid(); // run on load to reflect any pre-selected fluid
+</script>
+{% endblock %}
