@@ -204,6 +204,7 @@ The following VB6 components are intentionally out of scope and will not be impl
 - **Calderas** (boilers) — separate sub-project, irrelevant to unfired vessels
 - **Honorarios / Aranceles** (billing) — out of scope
 - **User / Equipment admin** — out of scope
+- **Login / authentication / user profiles** — out of scope for both desktop and web UI; single shared database, no access control needed
 
 ---
 
