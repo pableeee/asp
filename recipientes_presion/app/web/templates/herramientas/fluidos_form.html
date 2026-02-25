@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if obj.id else 'Nuevo' }} Fluido — Catálogo{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('herramientas.fluidos') }}">Catálogo de Fluidos</a></li>
+<li class="breadcrumb-item active">{{ 'Editar' if obj.id else 'Nuevo' }}</li>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">{{ 'Editar Fluido' if obj.id else 'Nuevo Fluido' }}</h5>
+<form method="post">
+<div class="col-md-9">
+
+  <div class="form-section">
+    <div class="form-section-title">Identificación</div>
+    <div class="row g-3">
+      <div class="col-md-8">
+        <label class="form-label">Nombre *</label>
+        <input type="text" name="nombre" class="form-control" value="{{ obj.nombre or '' }}" required>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-title">Propiedades Gas / Vapor</div>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">Peso molecular M (kg/kmol)</label>
+        <input type="number" name="M" class="form-control" step="0.001" min="0"
+               value="{{ '%.3f'|format(obj.M) if obj.M is not none else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Relación k = C<sub>p</sub>/C<sub>v</sub></label>
+        <input type="number" name="k" class="form-control" step="0.001" min="1" max="3"
+               value="{{ '%.3f'|format(obj.k) if obj.k is not none else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Factor compresibilidad Z</label>
+        <input type="number" name="Z" class="form-control" step="0.001" min="0"
+               value="{{ '%.3f'|format(obj.Z) }}">
+        <div class="form-text">1.000 para gas ideal</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">SGG (vs aire)</label>
+        <input type="number" name="sgg" class="form-control" step="0.0001" min="0"
+               value="{{ '%.4f'|format(obj.sgg) if obj.sgg is not none else '' }}">
+        <div class="form-text">Gravedad específica gas</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-title">Propiedades Líquido</div>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">SGL (vs agua 15.6 °C)</label>
+        <input type="number" name="sgl" class="form-control" step="0.0001" min="0"
+               value="{{ '%.4f'|format(obj.sgl) if obj.sgl is not none else '' }}">
+        <div class="form-text">Gravedad específica líquido</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Densidad (kg/m³)</label>
+        <input type="number" name="densidad" class="form-control" step="0.1" min="0"
+               value="{{ '%.1f'|format(obj.densidad) if obj.densidad is not none else '' }}">
+        <div class="form-text">Condiciones normales</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-title">Puntos Característicos</div>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">Punto inflamación (°C)</label>
+        <input type="number" name="punto_inf" class="form-control" step="0.1"
+               value="{{ '%.1f'|format(obj.punto_inf) if obj.punto_inf is not none else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Punto ebullición (°C)</label>
+        <input type="number" name="punto_ebul" class="form-control" step="0.1"
+               value="{{ '%.1f'|format(obj.punto_ebul) if obj.punto_ebul is not none else '' }}">
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="d-flex gap-2 mt-2">
+  <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+  <a href="{{ url_for('herramientas.fluidos') }}" class="btn btn-outline-secondary">Cancelar</a>
+</div>
+</form>
+{% endblock %}

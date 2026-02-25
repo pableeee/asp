@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Catálogo de Fluidos{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Catálogo de Fluidos</li>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('herramientas.fluidos_form') }}" class="btn btn-sm btn-primary">
+  <i class="bi bi-plus-circle me-1"></i>Nuevo Fluido
+</a>
+{% endblock %}
+{% block content %}
+<h5 class="mb-3">Catálogo de Fluidos</h5>
+<div class="card">
+  <div class="card-body p-0">
+    <table class="table table-sm table-hover mb-0" style="font-size:.85rem;">
+      <thead class="table-light">
+        <tr>
+          <th>Nombre</th>
+          <th class="text-end">M (kg/kmol)</th>
+          <th class="text-end">k</th>
+          <th class="text-end">Z</th>
+          <th class="text-end">SGG</th>
+          <th class="text-end">SGL</th>
+          <th class="text-end">T inf. (°C)</th>
+          <th class="text-end">T ebul. (°C)</th>
+          <th class="text-end">ρ (kg/m³)</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in items %}
+        <tr>
+          <td>{{ f.nombre }}</td>
+          <td class="text-end">{{ '%.3f'|format(f.M) if f.M is not none else '—' }}</td>
+          <td class="text-end">{{ '%.3f'|format(f.k) if f.k is not none else '—' }}</td>
+          <td class="text-end">{{ '%.3f'|format(f.Z) }}</td>
+          <td class="text-end">{{ '%.4f'|format(f.sgg) if f.sgg is not none else '—' }}</td>
+          <td class="text-end">{{ '%.4f'|format(f.sgl) if f.sgl is not none else '—' }}</td>
+          <td class="text-end">{{ '%.1f'|format(f.punto_inf) if f.punto_inf is not none else '—' }}</td>
+          <td class="text-end">{{ '%.1f'|format(f.punto_ebul) if f.punto_ebul is not none else '—' }}</td>
+          <td class="text-end">{{ '%.1f'|format(f.densidad) if f.densidad is not none else '—' }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('herramientas.fluidos_form', item_id=f.id) }}"
+               class="btn btn-xs btn-outline-secondary btn-sm py-0 px-1">
+              <i class="bi bi-pencil"></i>
+            </a>
+            <form method="post"
+                  action="{{ url_for('herramientas.fluidos_del', item_id=f.id) }}"
+                  class="d-inline"
+                  onsubmit="return confirm('¿Eliminar {{ f.nombre }}?')">
+              <button class="btn btn-xs btn-outline-danger btn-sm py-0 px-1">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="text-center text-muted py-3">Sin fluidos cargados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

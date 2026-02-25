@@ -176,3 +176,49 @@ def juntas_del(item_id):
     obj = obtener_junta(item_id)
     if obj: obj.delete(); flash("Eliminado.", "success")
     return redirect(url_for("herramientas.juntas"))
+
+
+# ── Fluidos ────────────────────────────────────────────────────────────────────
+
+@bp.route("/fluidos")
+def fluidos():
+    from app.models.fluido import listar_fluidos
+    items = listar_fluidos()
+    return render_template("herramientas/fluidos.html", items=items, current_modelo_id=None)
+
+
+@bp.route("/fluidos/nuevo", methods=["GET", "POST"])
+@bp.route("/fluidos/<int:item_id>/editar", methods=["GET", "POST"])
+def fluidos_form(item_id=None):
+    from app.models.fluido import Fluido, obtener_fluido
+    obj = obtener_fluido(item_id) if item_id else Fluido()
+    if request.method == "POST":
+        obj.nombre      = request.form.get("nombre", "").strip()
+        M = request.form.get("M", "").strip()
+        k = request.form.get("k", "").strip()
+        Z = request.form.get("Z", "").strip()
+        sgg = request.form.get("sgg", "").strip()
+        sgl = request.form.get("sgl", "").strip()
+        pi  = request.form.get("punto_inf", "").strip()
+        pe  = request.form.get("punto_ebul", "").strip()
+        den = request.form.get("densidad", "").strip()
+        obj.M         = float(M)   if M   else None
+        obj.k         = float(k)   if k   else None
+        obj.Z         = float(Z)   if Z   else 1.0
+        obj.sgg       = float(sgg) if sgg else None
+        obj.sgl       = float(sgl) if sgl else None
+        obj.punto_inf  = float(pi) if pi  else None
+        obj.punto_ebul = float(pe) if pe  else None
+        obj.densidad   = float(den) if den else None
+        obj.save()
+        flash("Fluido guardado.", "success")
+        return redirect(url_for("herramientas.fluidos"))
+    return render_template("herramientas/fluidos_form.html", obj=obj, current_modelo_id=None)
+
+
+@bp.route("/fluidos/<int:item_id>/eliminar", methods=["POST"])
+def fluidos_del(item_id):
+    from app.models.fluido import obtener_fluido
+    obj = obtener_fluido(item_id)
+    if obj: obj.delete(); flash("Eliminado.", "success")
+    return redirect(url_for("herramientas.fluidos"))
