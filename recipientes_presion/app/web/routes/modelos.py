@@ -7,12 +7,13 @@ bp = Blueprint("modelos", __name__)
 
 @bp.before_app_request
 def _load_sidebar():
-    g.sidebar_modelos = listar_modelos()
+    from app.web.routes._sidebar import build_sidebar_grupos
+    g.sidebar_grupos = build_sidebar_grupos()
 
 
 @bp.context_processor
 def _ctx():
-    return dict(sidebar_modelos=g.get("sidebar_modelos", []), current_modelo_id=None)
+    return dict(sidebar_grupos=g.get("sidebar_grupos", []), current_modelo_id=None)
 
 
 @bp.route("/")

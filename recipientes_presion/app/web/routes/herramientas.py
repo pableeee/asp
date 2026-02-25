@@ -6,7 +6,7 @@ bp = Blueprint("herramientas", __name__, url_prefix="/herramientas")
 
 @bp.context_processor
 def _ctx():
-    return dict(sidebar_modelos=g.get("sidebar_modelos", []))
+    return dict(sidebar_grupos=g.get("sidebar_grupos", []))
 
 
 # ── Configuración ──────────────────────────────────────────────────────────────

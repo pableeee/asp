@@ -7,7 +7,7 @@ bp = Blueprint("empresas", __name__)
 
 @bp.context_processor
 def _ctx():
-    return dict(sidebar_modelos=g.get("sidebar_modelos", []), current_modelo_id=None)
+    return dict(sidebar_grupos=g.get("sidebar_grupos", []), current_modelo_id=None)
 
 
 @bp.route("/empresas/")

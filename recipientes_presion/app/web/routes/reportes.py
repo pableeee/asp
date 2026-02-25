@@ -7,7 +7,7 @@ bp = Blueprint("reportes", __name__)
 
 @bp.context_processor
 def _ctx():
-    return dict(sidebar_modelos=g.get("sidebar_modelos", []))
+    return dict(sidebar_grupos=g.get("sidebar_grupos", []))
 
 
 def _pdf_response(html: str, filename: str) -> Response:
