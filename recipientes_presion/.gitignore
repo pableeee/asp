@@ -16,7 +16,7 @@ dist/
 build/
 
 # Database (created at runtime)
-data/recipientes.db
+# data/recipientes.db
 
 # IDE
 .idea/
