@@ -17,3 +17,6 @@ MSSCCPRJ.SCC
 
 # Logs
 *.log
+
+# Old VB6-generated report PDFs (large binary output, not source)
+Reportes/

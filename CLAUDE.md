@@ -4,10 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-This repository contains two things:
+This repository contains three things:
 
 1. **`AuditorRecip_SF` (VB6 original)** — the legacy Visual Basic 6 application in the root directory (`.vbp`, `.frm`, `.cls` files).
-2. **`recipientes_presion/` (Python rewrite)** — an active Python/PySide6 rewrite of the same application, which is the primary development target.
+2. **`recipientes_presion/` (Python desktop rewrite)** — a Python/PySide6 desktop application. Feature-complete.
+3. **`recipientes_presion/app/web/` (Flask web UI)** — a Flask web interface over the same SQLite database and models. Feature-complete and at full parity with the desktop app.
 
 The application audits unfired pressure vessels ("Recipientes a Presión Sin Fuego") in Argentina, producing ASME VIII design calculations, inspection records, test records, and PDF reports.
 
@@ -28,14 +29,21 @@ No build step. Requires Python 3.10+ and PySide6 (`pip install PySide6`).
 
 ```
 recipientes_presion/
-  main.py                  # Entry point: init_db() then MainWindow
+  main.py                  # Desktop entry point: init_db() then MainWindow
+  web_app.py               # Web entry point: Flask dev server on :5000
   app/
     database.py            # SQLite schema, get_connection(), init_db()
-    models/                # Dataclasses + SQL (no ORM)
-    views/                 # QDialog / QMainWindow forms
-    reports/               # HTML→PDF via QTextDocument + QPrinter
+    models/                # Dataclasses + SQL (no ORM) — shared by desktop + web
+    views/                 # QDialog / QMainWindow forms (desktop only)
+    reports/               # HTML→PDF report generators (shared by desktop + web)
+    web/                   # Flask web UI
+      __init__.py          # create_app() — registers all blueprints
+      routes/              # Flask blueprints (modelos, empresas, componentes,
+      │                    #   inspeccion, reportes, herramientas)
+      templates/           # Jinja2 templates (base.html + per-blueprint dirs)
+      static/              # CSS / JS assets
   data/
-    recipientes.db         # SQLite database (runtime, gitignored)
+    recipientes.db         # SQLite database (committed — contains migrated data)
 ```
 
 **Pattern — models:** Each model is a `@dataclass` with `save()` / `delete()` methods that issue direct SQL via `get_connection()`. Multi-record entities have `listar_*(modelo_id)` and `obtener_*(id)` functions. Single-record entities (one per vessel) use `obtener_*(modelo_id)` which returns a new blank instance if none exists.
@@ -193,6 +201,57 @@ The script maps Access composite text keys `(Usuario, Modelo)` / `(Usuario, Mode
 | `c795842` | Add bolt and gasket catalogs (`bulones_catalogo` + `juntas_catalogo`) — seed data, models, editor/picker forms, "Buscar en catálogo" buttons in BridaForm, Herramientas menu items |
 | `551f11a` | Add VSV calibration certificate — 14 new fields on `valvulas_seg`, extended form (calibration detail + repair checkboxes), `acta_calib_vsv` PDF report, main window menu item |
 | `ea1e171` | Update CLAUDE.md: add calibration report, mark rewrite feature-complete |
+
+---
+
+---
+
+## Flask Web UI — `recipientes_presion/app/web/`
+
+### Running
+
+```bash
+cd recipientes_presion
+python3 web_app.py
+# Open http://localhost:5000
+```
+
+Requires: `pip install Flask weasyprint`. Uses the same `data/recipientes.db` as the desktop app.
+
+### Architecture
+
+Six Flask blueprints, all registered in `app/web/__init__.py`:
+
+| Blueprint | Prefix | Responsibility |
+|---|---|---|
+| `modelos` | `/modelos` | Vessel list, vessel form, vessel dashboard |
+| `empresas` | `/empresas` | Company CRUD |
+| `componentes` | `/modelos/<id>` | All component forms + PSV sizing + live calc API |
+| `inspeccion` | `/modelos/<id>/inspeccion` | Inspections, tests, measurements, verification |
+| `reportes` | `/modelos/<id>/reportes` | PDF download endpoints (WeasyPrint) |
+| `herramientas` | `/herramientas` | Config, catalogs (materials, VSV, bolts, gaskets, fluids), declarations |
+
+**Pattern — templates:** Each blueprint has its own subdirectory under `templates/`. All extend `base.html` (Bootstrap 5 + sidebar).
+
+**Pattern — live calculation:** Component forms post to `/modelos/<id>/api/calc_*` JSON endpoints on field change and update result cells without a page reload. API endpoints are in `routes/componentes.py`.
+
+**Pattern — PDF reports:** `routes/reportes.py` calls `_generar_html()` from the shared `app/reports/` modules, then renders via `weasyprint.HTML(string=html).write_pdf()` and returns as a file download.
+
+**Pattern — sidebar:** `routes/_sidebar.py` injects `sidebar_grupos` into every blueprint via `@bp.context_processor`. The sidebar groups vessels by company.
+
+### Feature parity with desktop
+
+The web UI is **fully feature-complete** — every screen and report in the desktop app has a web equivalent:
+
+- All component forms (shell, 4 head types, flat plate, tubular plate, flanges, welds, safety valve, PSV sizing)
+- All inspection/test/measurement forms (inspections, hydrostatic/pneumatic tests, thickness/hardness measurements, verification certificates)
+- All 10 PDF reports (memoria de cálculo, actas de inspección/prueba/espesores/dureza/verificación, VSV discharge/calibration, OPDS/CIPBA declarations)
+- All catalog editors (materials, VSV models, VSV orifices, bolts, gaskets, fluids)
+- Configuration (firm + professional data)
+
+### Reference images
+
+`Imagenes/` in the repo root contains ASME Appendix 2 flange sketch reference images (`.jpg`, `.bmp`, `.DWG`) used as visual aids in the brida form. `BridaRev-Loos.jpg` and `Cat_Sold.jpg` in the root are additional reference images.
 
 ---
 

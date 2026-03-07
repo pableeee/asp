@@ -91,3 +91,44 @@
 </div>
 </form>
 {% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  const url = "{{ url_for('componentes.api_calc_toris', modelo_id=modelo.id) }}";
+  function fv(id) { return parseFloat(document.getElementById(id)?.value) || 0; }
+  function sv(id) { return document.getElementById(id)?.value || ''; }
+  function set(id, v, dec) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = v != null ? v.toFixed(dec) : '—';
+  }
+  async function calc() {
+    const mat = sv('f_material');
+    const D   = fv('f_diametro');
+    if (!D || !mat) return;
+    try {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          diametro:     D,
+          radio_corona: fv('f_radio_corona'),
+          radio_torico: fv('f_radio_torico'),
+          pollera:      fv('f_pollera'),
+          material:     mat,
+          eficiencia:   fv('f_eficiencia') || 1.0,
+          espesor_nom:  fv('f_espesor_nom'),
+        })
+      });
+      const j = await r.json();
+      set('res_tc',   j.espesor_calc, 3);
+      set('res_des',  j.desarrollo,   4);
+      set('res_cap',  j.capacidad,    5);
+      set('res_peso', j.peso,         1);
+    } catch(e) {}
+  }
+  ['f_diametro','f_radio_corona','f_radio_torico','f_pollera','f_material','f_eficiencia','f_espesor_nom'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', calc);
+  });
+})();
+</script>
+{% endblock %}
